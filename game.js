@@ -296,6 +296,9 @@ class Game {
         for (const mp of lvl.movingPlatforms) {
             mp.update(dt, this.chronos.active, this.channels);
         }
+        for (const up of lvl.unstablePlatforms || []) {
+            up.update(dt, lvl.player, this.chronos.active, this.particles);
+        }
         for (const gear of lvl.gears) {
             gear.update(dt, this.chronos.active, this.channels);
         }
@@ -303,6 +306,7 @@ class Game {
         // 3. Collect all active solids
         const solids = [
             ...lvl.platforms,
+            ...(lvl.unstablePlatforms || []),
             ...lvl.movingPlatforms,
             ...lvl.chronosBridges,
             ...lvl.sandGates,
@@ -325,13 +329,11 @@ class Game {
         }
 
         // 6. Check hazards
-        for (const hazard of lvl.hazards) {
-            if (window.CollisionSystem.intersects(lvl.player, hazard)) {
-                lvl.player.animController.triggerDamage(true);
-                this.audio.playHazard();
-                this.state = GAME_STATES.GAME_OVER;
-                return;
-            }
+        if (window.CollisionSystem.detectHazard(lvl.player, lvl.hazards)) {
+            lvl.player.animController.triggerDamage(true);
+            this.audio.playHazard();
+            this.state = GAME_STATES.GAME_OVER;
+            return;
         }
 
         // 7. Update Time Shards

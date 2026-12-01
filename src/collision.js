@@ -1,6 +1,13 @@
 /**
- * Collision Management System
- * Handles AABB overlap checks and axis-separated solid resolution.
+ * Complete 2D Bounding-Box Collision System (Logic Only — Zero Rendering)
+ *
+ * Implements:
+ *   - AABB intersection & inset hazard detection
+ *   - Axis-separated horizontal & vertical resolution
+ *   - Ground, landing, and falling detection
+ *   - Moving platform carry interaction
+ *   - Screen boundary enforcement
+ *   - Parabolic jump gap reachability helper
  */
 class CollisionSystem {
     static intersects(a, b) {
@@ -12,9 +19,47 @@ class CollisionSystem {
         );
     }
 
-    static resolveHorizontal(entity, solids) {
+    static intersectsInset(a, b, insetX = 0, insetY = 0) {
+        const bx = b.x + insetX;
+        const by = b.y + insetY;
+        const bw = Math.max(1, b.w - insetX * 2);
+        const bh = Math.max(1, b.h - insetY * 2);
+        return (
+            a.x < bx + bw &&
+            a.x + a.w > bx &&
+            a.y < by + bh &&
+            a.y + a.h > by
+        );
+    }
+
+    static detectGround(entity, solids) {
+        const footProbe = {
+            x: entity.x + 2,
+            y: entity.y + entity.h,
+            w: Math.max(1, entity.w - 4),
+            h: 2
+        };
+
         for (const solid of solids) {
             if (!solid.solid) continue;
+            if (solid.oneWay && entity.y + entity.h > solid.y + 6) continue;
+            if (CollisionSystem.intersects(footProbe, solid)) {
+                return solid;
+            }
+        }
+        return null;
+    }
+
+    static applyMovingPlatformCarry(entity) {
+        if (!entity.onGround || !entity.groundPlatform) return;
+        const plat = entity.groundPlatform;
+        if (plat.dx) entity.x += plat.dx;
+        if (plat.dy) entity.y += plat.dy;
+    }
+
+    static resolveHorizontal(entity, solids) {
+        for (const solid of solids) {
+            if (!solid.solid || solid.oneWay) continue;
             if (!CollisionSystem.intersects(entity, solid)) continue;
 
             if (entity.vx > 0) {
@@ -36,7 +81,7 @@ class CollisionSystem {
             if (!CollisionSystem.intersects(entity, solid)) continue;
 
             if (solid.oneWay) {
-                if (entity.vy >= 0 && prevBottom <= solid.y + 6) {
+                if (entity.vy >= 0 && prevBottom <= solid.y + 8) {
                     entity.y = solid.y - entity.h;
                     entity.vy = 0;
                     entity.onGround = true;
@@ -57,20 +102,73 @@ class CollisionSystem {
         }
     }
 
-    static clampToBounds(entity, width, height) {
+    static detectLanding(wasOnGround, onGround, preImpactVy, minImpactSpeed = 95) {
+        if (!wasOnGround && onGround) {
+            return { landed: true, hardImpact: preImpactVy >= minImpactSpeed };
+        }
+        return { landed: false, hardImpact: false };
+    }
+
+    static detectFalling(onGround, vy) {
+        return !onGround && vy > 15;
+    }
+
+    static detectHazard(entity, hazards) {
+        for (const hazard of hazards) {
+            const insetX = hazard.kind === "spikes" ? 5 : 4;
+            const insetY = hazard.kind === "spikes" ? 3 : 4;
+            if (CollisionSystem.intersectsInset(entity, hazard, insetX, insetY)) {
+                return hazard;
+            }
+        }
+        return null;
+    }
+
+    static resolveScreenBounds(entity, bounds) {
         if (entity.x < 0) {
             entity.x = 0;
-            entity.vx = 0;
-        } else if (entity.x + entity.w > width) {
-            entity.x = width - entity.w;
-            entity.vx = 0;
+            if (entity.vx < 0) entity.vx = 0;
+        } else if (entity.x + entity.w > bounds.width) {
+            entity.x = bounds.width - entity.w;
+            if (entity.vx > 0) entity.vx = 0;
         }
 
         if (entity.y < 0) {
             entity.y = 0;
-            entity.vy = 0;
+            if (entity.vy < 0) entity.vy = 0;
         }
-        return entity.y > height + 40;
+
+        return entity.y > bounds.height + 36;
+    }
+
+    static clampToBounds(entity, width, height) {
+        return CollisionSystem.resolveScreenBounds(entity, { width, height });
+    }
+
+    /**
+     * Computes safe jump capability for a PlayerController config and verifies
+     * whether a jump from `fromPlat` to `toPlat` is physically achievable.
+     */
+    static canSafelyJumpGap(config, fromPlat, toPlat) {
+        const v0 = Math.abs(config.jumpVelocity);
+        const g = config.gravity;
+        const maxJumpHeight = (v0 * v0) / (2 * g);
+        const verticalDelta = fromPlat.y - toPlat.y; // positive if jumping up
+
+        if (verticalDelta > maxJumpHeight * 0.92) {
+            return false;
+        }
+
+        // Solve time to reach target height on descending arc
+        const tApex = v0 / g;
+        const apexY = maxJumpHeight;
+        const fallDist = Math.max(0, apexY - verticalDelta);
+        const tFall = Math.sqrt((2 * fallDist) / (g * (config.fallGravityMultiplier || 1)));
+        const totalAirTime = tApex + tFall;
+        const maxHorizontalReach = config.maxSpeed * totalAirTime * 0.9;
+
+        const gapX = Math.max(0, Math.max(toPlat.x - (fromPlat.x + fromPlat.w), fromPlat.x - (toPlat.x + toPlat.w)));
+        return gapX <= maxHorizontalReach;
     }
 }
 

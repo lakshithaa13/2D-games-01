@@ -113,10 +113,7 @@ class PlayerController {
         this.justLanded = false;
 
         // Carry player smoothly when standing on a moving platform
-        if (p.onGround && p.groundPlatform && (p.groundPlatform.dx || p.groundPlatform.dy)) {
-            p.x += p.groundPlatform.dx;
-            p.y += p.groundPlatform.dy;
-        }
+        window.CollisionSystem.applyMovingPlatformCarry(p);
 
         // 1. Horizontal input, acceleration, air control & friction
         this._applyHorizontalMovement(dt, input);
@@ -133,8 +130,17 @@ class PlayerController {
         p.y += p.vy * dt;
         window.CollisionSystem.resolveVertical(p, solids, prevBottom);
 
+        // Explicit ground probe fallback for moving/descended platforms
+        if (!p.onGround && p.vy >= 0) {
+            const support = window.CollisionSystem.detectGround(p, solids);
+            if (support && p.vy === 0) {
+                p.onGround = true;
+                p.groundPlatform = support;
+            }
+        }
+
         // 4. Keep character inside playable chamber bounds (top & sides)
-        const fellBelowWorld = this._enforcePlayableBounds(bounds);
+        const fellBelowWorld = window.CollisionSystem.resolveScreenBounds(p, bounds);
 
         // 5. Ground, landing & falling detection
         this._updateVerticalStates(dt, preLandingVy, audio, particles);
@@ -215,41 +221,24 @@ class PlayerController {
         p.vy = Math.min(cfg.maxFallSpeed, p.vy + cfg.gravity * gravityScale * dt);
     }
 
-    _enforcePlayableBounds(bounds) {
-        const p = this.player;
-        if (p.x < 0) {
-            p.x = 0;
-            if (p.vx < 0) p.vx = 0;
-        } else if (p.x + p.w > bounds.width) {
-            p.x = bounds.width - p.w;
-            if (p.vx > 0) p.vx = 0;
-        }
-
-        if (p.y < 0) {
-            p.y = 0;
-            if (p.vy < 0) p.vy = 0;
-        }
-
-        return p.y > bounds.height + 36;
-    }
-
     _updateVerticalStates(dt, preLandingVy, audio, particles) {
         const p = this.player;
+        const landing = window.CollisionSystem.detectLanding(p.wasOnGround, p.onGround, preLandingVy, 95);
 
-        if (!p.wasOnGround && p.onGround) {
+        if (landing.landed) {
             this.justLanded = true;
             this.isJumping = false;
             this.isFalling = false;
             this.airTime = 0;
-            if (preLandingVy >= 95) {
+            if (landing.hardImpact) {
                 p.animController.triggerLand();
                 if (audio) audio.playLand();
                 if (particles) particles.emitSandBurst(p.x + p.w * 0.5, p.y + p.h, 6);
             }
         } else if (!p.onGround) {
             this.airTime += dt;
-            this.isJumping = p.vy <= 15;
-            this.isFalling = p.vy > 15;
+            this.isFalling = window.CollisionSystem.detectFalling(p.onGround, p.vy);
+            this.isJumping = !this.isFalling;
         } else {
             this.isJumping = false;
             this.isFalling = false;

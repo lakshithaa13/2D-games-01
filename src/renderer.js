@@ -105,6 +105,7 @@ class IllustratedRenderer {
         this.width = width;
         this.height = height;
         this.environmentRenderer = new window.EnvironmentRenderer(width, height);
+        this.platformRenderer = new window.PlatformRenderer(this.environmentRenderer.sandstonePattern);
         this.characterRenderer = new window.ExplorerCharacterRenderer();
         this.assets = this._loadSvgAssets();
         this.time = 0;
@@ -145,10 +146,10 @@ class IllustratedRenderer {
         this._renderGears(ctx, level.gears, chronosState.active);
         this._renderChronosBridges(ctx, level.chronosBridges);
 
-        // Layer 5: Interactive gameplay platforms & sand-covered ground
-        this.environmentRenderer.renderInteractivePlatforms(ctx, level.platforms);
-
-        this._renderMovingPlatforms(ctx, level.movingPlatforms);
+        // Layer 5: Interactive gameplay platforms (permanent, elevated, narrow, unstable, moving, gear-controlled)
+        this.platformRenderer.renderStaticPlatforms(ctx, level.platforms);
+        this.platformRenderer.renderUnstablePlatforms(ctx, level.unstablePlatforms || []);
+        this.platformRenderer.renderMovingPlatforms(ctx, level.movingPlatforms);
         this._renderSandGates(ctx, level.sandGates);
         this._renderHazards(ctx, level.hazards);
         this._renderPressurePlates(ctx, level.pressurePlates);
@@ -205,48 +206,6 @@ class IllustratedRenderer {
                 ctx.arc(0, 0, gear.radius, 0, Math.PI * 2);
                 ctx.fill();
             }
-            ctx.restore();
-        }
-    }
-
-    _renderMovingPlatforms(ctx, movingPlatforms) {
-        for (const mp of movingPlatforms) {
-            ctx.save();
-            // Guide rail trace
-            ctx.strokeStyle = "rgba(235, 190, 120, 0.22)";
-            ctx.lineWidth = 3;
-            ctx.setLineDash([6, 6]);
-            ctx.beginPath();
-            ctx.moveTo(mp.startX + mp.w * 0.5, mp.startY + mp.h * 0.5);
-            ctx.lineTo(mp.endX + mp.w * 0.5, mp.endY + mp.h * 0.5);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Drop shadow
-            ctx.fillStyle = "rgba(18, 9, 4, 0.4)";
-            ctx.beginPath();
-            ctx.roundRect(mp.x + 3, mp.y + 6, mp.w, mp.h, 6);
-            ctx.fill();
-
-            // Ornate brass-rimmed stone platform
-            const g = ctx.createLinearGradient(mp.x, mp.y, mp.x, mp.y + mp.h);
-            g.addColorStop(0, mp.frozen ? "#7de8e0" : "#f4cb84");
-            g.addColorStop(0.4, "#c6893e");
-            g.addColorStop(1, "#6d421a");
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.roundRect(mp.x, mp.y, mp.w, mp.h, 6);
-            ctx.fill();
-
-            ctx.strokeStyle = mp.frozen ? "#9ffff9" : "#ffe6ad";
-            ctx.lineWidth = 1.8;
-            ctx.stroke();
-
-            // Center rune jewel
-            ctx.fillStyle = mp.frozen ? "#a6fff9" : "#5ce8de";
-            ctx.beginPath();
-            ctx.arc(mp.x + mp.w * 0.5, mp.y + mp.h * 0.5, 4, 0, Math.PI * 2);
-            ctx.fill();
             ctx.restore();
         }
     }

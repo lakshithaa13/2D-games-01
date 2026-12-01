@@ -21,6 +21,7 @@ class LevelManager {
         this.currentIndex = safeIndex;
         const bp = this.levels[safeIndex];
         const E = window.GameEntities;
+        const P = window.PlatformSystem;
 
         return {
             index: safeIndex,
@@ -30,8 +31,9 @@ class LevelManager {
             palette: bp.palette,
             movement: bp.movement || { preset: "standard" },
             player: new E.Player(bp.spawn.x, bp.spawn.y, bp.movement || { preset: "standard" }),
-            platforms: bp.platforms.map((p) => new E.Platform(p)),
-            movingPlatforms: (bp.movingPlatforms || []).map((m) => new E.MovingPlatform(m)),
+            platforms: bp.platforms.map((p) => new P.Platform(p)),
+            unstablePlatforms: (bp.unstablePlatforms || []).map((u) => new P.UnstablePlatform(u)),
+            movingPlatforms: (bp.movingPlatforms || []).map((m) => new P.MovingPlatform(m)),
             chronosBridges: (bp.chronosBridges || []).map((c) => new E.ChronosBridge(c)),
             sandGates: (bp.sandGates || []).map((g) => new E.SandGate(g)),
             pressurePlates: (bp.pressurePlates || []).map((p) => new E.PressurePlate(p)),
@@ -58,11 +60,14 @@ class LevelManager {
                 spawn: { x: 64, y: 444 },
                 obelisk: { x: 860, y: 388 },
                 platforms: [
-                    { x: 0, y: 492, w: 960, h: 48, style: "floor" },
-                    { x: 210, y: 424, w: 120, h: 20, oneWay: true },
-                    { x: 75, y: 348, w: 135, h: 20, oneWay: true },
-                    { x: 375, y: 356, w: 125, h: 20, oneWay: true },
-                    { x: 540, y: 298, w: 145, h: 20, oneWay: true }
+                    { x: 0, y: 492, w: 960, h: 48, style: "floor", kind: "permanent" },
+                    { x: 210, y: 424, w: 120, h: 20, oneWay: true, kind: "elevated" },
+                    { x: 75, y: 348, w: 135, h: 20, oneWay: true, kind: "elevated" },
+                    { x: 382, y: 356, w: 82, h: 18, oneWay: true, kind: "narrow" },
+                    { x: 540, y: 298, w: 145, h: 20, oneWay: true, kind: "elevated" }
+                ],
+                unstablePlatforms: [
+                    { x: 484, y: 444, w: 62, h: 16, oneWay: true }
                 ],
                 pressurePlates: [
                     { x: 118, y: 338, channel: "gate1", latch: true }
@@ -154,16 +159,19 @@ class LevelManager {
                 spawn: { x: 52, y: 444 },
                 obelisk: { x: 874, y: 146 },
                 platforms: [
-                    { x: 0, y: 492, w: 320, h: 48, style: "floor" },
-                    { x: 610, y: 492, w: 350, h: 48, style: "floor" },
-                    { x: 185, y: 426, w: 100, h: 18, oneWay: true },
-                    { x: 35, y: 376, w: 150, h: 20, oneWay: true },
-                    { x: 220, y: 302, w: 130, h: 20, oneWay: true },
-                    { x: 755, y: 250, w: 195, h: 22 }
+                    { x: 0, y: 492, w: 320, h: 48, style: "floor", kind: "permanent" },
+                    { x: 610, y: 492, w: 350, h: 48, style: "floor", kind: "permanent" },
+                    { x: 185, y: 426, w: 84, h: 18, oneWay: true, kind: "narrow" },
+                    { x: 35, y: 376, w: 150, h: 20, oneWay: true, kind: "elevated" },
+                    { x: 220, y: 302, w: 130, h: 20, oneWay: true, kind: "elevated" },
+                    { x: 755, y: 250, w: 195, h: 22, kind: "permanent" }
+                ],
+                unstablePlatforms: [
+                    { x: 416, y: 334, w: 68, h: 16, oneWay: true }
                 ],
                 movingPlatforms: [
-                    { x: 335, y: 470, w: 96, h: 18, endX: 498, endY: 470, speed: 84, chronosFreeze: true },
-                    { x: 636, y: 432, w: 94, h: 18, endX: 636, endY: 258, speed: 86, requiresChannel: "liftA", chronosFreeze: true }
+                    { x: 335, y: 470, w: 96, h: 18, endX: 498, endY: 470, speed: 84, chronosFreeze: true, kind: "moving" },
+                    { x: 636, y: 432, w: 94, h: 18, endX: 636, endY: 258, speed: 86, requiresChannel: "liftA", chronosFreeze: true, kind: "gear_controlled" }
                 ],
                 levers: [
                     { x: 74, y: 340, channel: "liftA" }
@@ -254,12 +262,15 @@ class LevelManager {
                 spawn: { x: 48, y: 444 },
                 obelisk: { x: 874, y: 246 },
                 platforms: [
-                    { x: 0, y: 492, w: 230, h: 48, style: "floor" },
-                    { x: 405, y: 492, w: 150, h: 48, style: "floor" },
-                    { x: 740, y: 492, w: 220, h: 48, style: "floor" },
-                    { x: 432, y: 416, w: 96, h: 18, oneWay: true },
-                    { x: 745, y: 422, w: 72, h: 16, oneWay: true },
-                    { x: 748, y: 350, w: 205, h: 20 }
+                    { x: 0, y: 492, w: 230, h: 48, style: "floor", kind: "permanent" },
+                    { x: 405, y: 492, w: 150, h: 48, style: "floor", kind: "permanent" },
+                    { x: 740, y: 492, w: 220, h: 48, style: "floor", kind: "permanent" },
+                    { x: 432, y: 416, w: 96, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 745, y: 422, w: 72, h: 16, oneWay: true, kind: "narrow" },
+                    { x: 748, y: 350, w: 205, h: 20, kind: "permanent" }
+                ],
+                unstablePlatforms: [
+                    { x: 584, y: 446, w: 66, h: 16, oneWay: true }
                 ],
                 chronosBridges: [
                     { x: 244, y: 472, w: 146, h: 16 },
@@ -357,13 +368,16 @@ class LevelManager {
                 spawn: { x: 46, y: 444 },
                 obelisk: { x: 866, y: 111 },
                 platforms: [
-                    { x: 0, y: 492, w: 960, h: 48, style: "floor" },
-                    { x: 262, y: 420, w: 96, h: 18, oneWay: true },
-                    { x: 20, y: 340, w: 236, h: 20 },
-                    { x: 242, y: 308, w: 14, h: 32 }, // Stone bumper preventing block fall
-                    { x: 155, y: 268, w: 110, h: 18, oneWay: true },
-                    { x: 305, y: 206, w: 120, h: 18 },
-                    { x: 678, y: 215, w: 270, h: 22 }
+                    { x: 0, y: 492, w: 960, h: 48, style: "floor", kind: "permanent" },
+                    { x: 262, y: 420, w: 78, h: 18, oneWay: true, kind: "narrow" },
+                    { x: 20, y: 340, w: 236, h: 20, kind: "permanent" },
+                    { x: 242, y: 308, w: 14, h: 32, kind: "permanent" }, // Stone bumper preventing block fall
+                    { x: 155, y: 268, w: 110, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 305, y: 206, w: 120, h: 18, kind: "elevated" },
+                    { x: 678, y: 215, w: 270, h: 22, kind: "permanent" }
+                ],
+                unstablePlatforms: [
+                    { x: 418, y: 438, w: 66, h: 16, oneWay: true }
                 ],
                 stoneBlocks: [
                     { x: 64, y: 298, size: 34 }
@@ -378,7 +392,7 @@ class LevelManager {
                     { x: 750, y: 456, channel: "liftB" }
                 ],
                 movingPlatforms: [
-                    { x: 564, y: 424, w: 94, h: 18, endX: 564, endY: 222, speed: 88, requiresChannel: "liftB", chronosFreeze: true }
+                    { x: 564, y: 424, w: 94, h: 18, endX: 564, endY: 222, speed: 88, requiresChannel: "liftB", chronosFreeze: true, kind: "gear_controlled" }
                 ],
                 chronosBridges: [
                     { x: 438, y: 220, w: 112, h: 16 }
@@ -470,18 +484,21 @@ class LevelManager {
                 spawn: { x: 46, y: 444 },
                 obelisk: { x: 866, y: 121 },
                 platforms: [
-                    { x: 0, y: 492, w: 260, h: 48, style: "floor" },
-                    { x: 700, y: 492, w: 260, h: 48, style: "floor" },
-                    { x: 20, y: 406, w: 108, h: 18, oneWay: true },
-                    { x: 136, y: 332, w: 116, h: 18, oneWay: true },
-                    { x: 18, y: 252, w: 148, h: 20 },
-                    { x: 342, y: 230, w: 252, h: 22 },
-                    { x: 580, y: 198, w: 14, h: 32 }, // Stone bumper keeping block on plate
-                    { x: 816, y: 225, w: 134, h: 22 }
+                    { x: 0, y: 492, w: 260, h: 48, style: "floor", kind: "permanent" },
+                    { x: 700, y: 492, w: 260, h: 48, style: "floor", kind: "permanent" },
+                    { x: 20, y: 406, w: 82, h: 18, oneWay: true, kind: "narrow" },
+                    { x: 136, y: 332, w: 116, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 18, y: 252, w: 148, h: 20, kind: "permanent" },
+                    { x: 342, y: 230, w: 252, h: 22, kind: "permanent" },
+                    { x: 580, y: 198, w: 14, h: 32, kind: "permanent" }, // Stone bumper keeping block on plate
+                    { x: 816, y: 225, w: 134, h: 22, kind: "permanent" }
+                ],
+                unstablePlatforms: [
+                    { x: 175, y: 440, w: 66, h: 16, oneWay: true }
                 ],
                 movingPlatforms: [
-                    { x: 278, y: 468, w: 104, h: 18, endX: 576, endY: 468, speed: 96, chronosFreeze: true },
-                    { x: 710, y: 432, w: 94, h: 18, endX: 710, endY: 232, speed: 90, requiresChannel: "eastLift", chronosFreeze: true }
+                    { x: 278, y: 468, w: 104, h: 18, endX: 576, endY: 468, speed: 96, chronosFreeze: true, kind: "moving" },
+                    { x: 710, y: 432, w: 94, h: 18, endX: 710, endY: 232, speed: 90, requiresChannel: "eastLift", chronosFreeze: true, kind: "gear_controlled" }
                 ],
                 chronosBridges: [
                     { x: 184, y: 244, w: 140, h: 16 },
