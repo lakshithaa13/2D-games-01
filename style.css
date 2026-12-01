@@ -102,6 +102,77 @@ body {
     letter-spacing: 0.04em;
 }
 
+.level-menu-wrap {
+    position: relative;
+}
+
+.pill-btn {
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pill-btn:hover {
+    border-color: var(--sand-gold);
+    box-shadow: 0 0 12px rgba(231, 184, 107, 0.25);
+}
+
+.level-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 280px;
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid var(--border-bronze);
+    background: rgba(24, 15, 9, 0.96);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.7);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.level-menu[hidden] {
+    display: none;
+}
+
+.level-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(231, 184, 107, 0.16);
+    background: rgba(54, 34, 20, 0.65);
+    color: var(--text-main);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 0.76rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.level-item:hover:not(:disabled) {
+    border-color: var(--sand-gold);
+    background: rgba(78, 50, 28, 0.85);
+}
+
+.level-item.is-current {
+    border-color: var(--chronos-teal);
+}
+
+.level-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.level-diff {
+    font-size: 0.68rem;
+    color: var(--sand-gold);
+    white-space: nowrap;
+}
+
 .ui-btn {
     padding: 6px 12px;
     border-radius: 8px;

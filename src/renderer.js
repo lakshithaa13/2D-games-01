@@ -128,7 +128,7 @@ class IllustratedRenderer {
         return images;
     }
 
-    render(ctx, state, level, chronosState, particles, dt) {
+    render(ctx, state, level, chronosState, particles, dt, options = {}) {
         this.time += dt;
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
@@ -154,7 +154,9 @@ class IllustratedRenderer {
         this._renderHazards(ctx, level.hazards);
         this._renderPressurePlates(ctx, level.pressurePlates);
         this._renderLevers(ctx, level.levers);
+        this._renderCheckpoints(ctx, level.checkpoints || []);
         this._renderStoneBlocks(ctx, level.stoneBlocks);
+        this._renderExitPortal(ctx, level.exitPortal);
         this._renderObelisk(ctx, level.obelisk);
         this._renderShards(ctx, level.shards);
         this._renderPlayer(ctx, level.player, chronosState.active);
@@ -176,17 +178,30 @@ class IllustratedRenderer {
                 "Press R to Restart Chamber"
             ]);
         } else if (state === "GAME_OVER") {
-            this._renderModalOverlay(ctx, "Consumed by the Sands", "The chamber's traps claimed the explorer.", [
-                "Press R or Space to Retry Chamber"
-            ]);
+            const retryLines = options.hasCheckpoint
+                ? [
+                    "Press Space or Enter to Respawn at Checkpoint",
+                    "Press R to Reset Entire Chamber"
+                ]
+                : ["Press R or Space to Retry Chamber"];
+            this._renderModalOverlay(ctx, "Consumed by the Sands", "The chamber's traps claimed the explorer.", retryLines);
         } else if (state === "LEVEL_COMPLETE") {
-            this._renderModalOverlay(ctx, `Chamber ${level.roman} Awakened`, `"${level.name}" conquered.`, [
-                "Press Space or Enter for Next Chamber"
+            this._renderModalOverlay(ctx, `Level ${level.roman} Complete`, `"${level.name}" (${level.difficulty}) conquered.`, [
+                "Press Space or Enter for Next Level"
             ]);
         } else if (state === "VICTORY") {
-            this._renderModalOverlay(ctx, "Master of the Sands", "All five Obelisk chambers have been awakened!", [
+            this._renderModalOverlay(ctx, "Master of the Sands", "All five levels have been conquered!", [
                 "Press Enter or Space to Play Again"
             ]);
+        }
+
+        // Smooth golden-sand level transition fade
+        const transitionAlpha = options.transitionAlpha || 0;
+        if (transitionAlpha > 0.005) {
+            ctx.save();
+            ctx.fillStyle = `rgba(24, 14, 8, ${transitionAlpha})`;
+            ctx.fillRect(0, 0, this.width, this.height);
+            ctx.restore();
         }
     }
 
@@ -400,6 +415,134 @@ class IllustratedRenderer {
         }
     }
 
+    _renderCheckpoints(ctx, checkpoints) {
+        for (const cp of checkpoints) {
+            ctx.save();
+            const cx = cp.x + cp.w * 0.5;
+            const by = cp.y + cp.h;
+
+            // Sandstone brazier pedestal
+            const baseGrad = ctx.createLinearGradient(cp.x, cp.y + 18, cp.x + cp.w, by);
+            baseGrad.addColorStop(0, "#d79e5d");
+            baseGrad.addColorStop(1, "#6c401c");
+            ctx.fillStyle = baseGrad;
+            ctx.beginPath();
+            ctx.moveTo(cp.x + 2, by);
+            ctx.lineTo(cp.x + 6, cp.y + 18);
+            ctx.lineTo(cp.x + cp.w - 6, cp.y + 18);
+            ctx.lineTo(cp.x + cp.w - 2, by);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "rgba(44, 22, 9, 0.72)";
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Brazier bowl
+            ctx.fillStyle = "#5c3619";
+            ctx.beginPath();
+            ctx.roundRect(cp.x + 2, cp.y + 14, cp.w - 4, 7, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Flame / Chronos ember
+            if (cp.activated) {
+                const flicker = Math.sin(this.time * 10) * 2;
+                const aura = ctx.createRadialGradient(cx, cp.y + 8, 2, cx, cp.y + 8, 22);
+                aura.addColorStop(0, "rgba(170, 255, 250, 0.9)");
+                aura.addColorStop(0.5, "rgba(72, 223, 216, 0.45)");
+                aura.addColorStop(1, "rgba(72, 223, 216, 0)");
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(cx, cp.y + 8, 22, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#9efff9";
+                ctx.beginPath();
+                ctx.moveTo(cx, cp.y - 2 + flicker);
+                ctx.quadraticCurveTo(cx + 8, cp.y + 8, cx, cp.y + 15);
+                ctx.quadraticCurveTo(cx - 8, cp.y + 8, cx, cp.y - 2 + flicker);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = "rgba(235, 175, 92, 0.4)";
+                ctx.beginPath();
+                ctx.arc(cx, cp.y + 13, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+
+    _renderExitPortal(ctx, exitPortal) {
+        if (!exitPortal) return;
+        ctx.save();
+        const { x, y, w, h, open, openAnim } = exitPortal;
+        const cx = x + w * 0.5;
+        const cy = y + h * 0.52;
+
+        // Carved sandstone archway frame
+        const stoneGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+        stoneGrad.addColorStop(0, "#dfaa68");
+        stoneGrad.addColorStop(1, "#72431d");
+        ctx.fillStyle = stoneGrad;
+        ctx.beginPath();
+        ctx.moveTo(x, y + h);
+        ctx.lineTo(x, y + w * 0.5);
+        ctx.arc(cx, y + w * 0.5, w * 0.5, Math.PI, 0, false);
+        ctx.lineTo(x + w, y + h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(42, 20, 8, 0.78)";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Inner portal doorway
+        const innerW = w - 12;
+        const innerX = x + 6;
+        const innerY = y + 6;
+        const innerH = h - 6;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(innerX, innerY + innerH);
+        ctx.lineTo(innerX, innerY + innerW * 0.5);
+        ctx.arc(cx, innerY + innerW * 0.5, innerW * 0.5, Math.PI, 0, false);
+        ctx.lineTo(innerX + innerW, innerY + innerH);
+        ctx.closePath();
+        ctx.clip();
+
+        if (open || openAnim > 0.05) {
+            const pGrad = ctx.createRadialGradient(cx, cy, 3, cx, cy, 36);
+            pGrad.addColorStop(0, "#e6ffff");
+            pGrad.addColorStop(0.5, "#4de2da");
+            pGrad.addColorStop(1, "#1e6a6e");
+            ctx.fillStyle = pGrad;
+            ctx.fillRect(innerX, innerY, innerW, innerH);
+
+            // Swirling portal energy ring
+            ctx.strokeStyle = "rgba(255, 236, 178, 0.7)";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(cx, cy + 4, 9 + Math.sin(this.time * 5) * 2, 0, Math.PI * 2);
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = "#2b1a10";
+            ctx.fillRect(innerX, innerY, innerW, innerH);
+            ctx.strokeStyle = "rgba(218, 165, 90, 0.25)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(cx, innerY + 8);
+            ctx.lineTo(cx, innerY + innerH);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.fillStyle = open ? "#98fff8" : "rgba(247, 223, 181, 0.68)";
+        ctx.font = open ? "bold 10px system-ui, sans-serif" : "600 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(open ? "EXIT" : "LOCKED", cx, y - 5);
+        ctx.restore();
+    }
+
     _renderObelisk(ctx, obelisk) {
         ctx.save();
         const cx = obelisk.x + obelisk.w * 0.5;
@@ -507,22 +650,23 @@ class IllustratedRenderer {
     _renderHUD(ctx, level, chronosState) {
         ctx.save();
         // Top-left Chamber Title Banner
-        ctx.fillStyle = "rgba(20, 12, 7, 0.72)";
+        ctx.fillStyle = "rgba(20, 12, 7, 0.74)";
         ctx.beginPath();
-        ctx.roundRect(16, 14, 290, 46, 10);
+        ctx.roundRect(16, 14, 332, 48, 10);
         ctx.fill();
         ctx.strokeStyle = "rgba(231, 184, 107, 0.35)";
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
         ctx.fillStyle = "#f7dfb5";
-        ctx.font = "600 14px Georgia, serif";
-        ctx.fillText(`Chamber ${level.roman}: ${level.name}`, 28, 34);
+        ctx.font = "600 13.5px Georgia, serif";
+        ctx.fillText(`Level ${level.roman}: ${level.name}`, 28, 34);
 
         ctx.fillStyle = "#cfb48d";
         ctx.font = "11px system-ui, sans-serif";
         const collected = level.shards.filter((s) => s.collected).length;
-        ctx.fillText(`Time Shards: ${collected} / ${level.shards.length}`, 28, 51);
+        const statusText = level.obelisk.awakened ? "Obelisk Awakened — Enter Exit" : `Shards: ${collected} / ${level.shards.length}`;
+        ctx.fillText(`${level.difficulty}  •  ${statusText}`, 28, 52);
 
         // Top-right Chronos Pulse Gauge
         ctx.fillStyle = "rgba(20, 12, 7, 0.72)";

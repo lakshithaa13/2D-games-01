@@ -43,6 +43,7 @@ class Game {
 
         this.ui = {
             levelPill: document.getElementById("hudLevelPill"),
+            levelMenu: document.getElementById("levelMenu"),
             btnRestart: document.getElementById("btnRestart"),
             btnPause: document.getElementById("btnPause"),
             btnMute: document.getElementById("btnMute")
@@ -57,11 +58,11 @@ class Game {
         this.input.attach();
         this._bindUI();
 
-        // Preload Chamber I behind title screen (or jump directly to ?chamber=1..5 if specified)
+        // Preload Level 1 behind title screen (or jump directly to ?chamber=1..5 if specified)
         const params = new URLSearchParams(window.location.search);
         const requestedChamber = parseInt(params.get("chamber"), 10);
         if (Number.isInteger(requestedChamber) && requestedChamber >= 1 && requestedChamber <= this.levelManager.count) {
-            this.loadLevel(requestedChamber - 1);
+            this.loadLevel(requestedChamber - 1, { unlockIfNeeded: true });
             this.state = GAME_STATES.PLAYING;
         } else {
             this.loadLevel(0);
@@ -74,6 +75,18 @@ class Game {
     }
 
     _bindUI() {
+        if (this.ui.levelPill && this.ui.levelMenu) {
+            this.ui.levelPill.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.ui.levelMenu.hidden = !this.ui.levelMenu.hidden;
+            });
+            document.addEventListener("click", (e) => {
+                if (!this.ui.levelMenu.hidden && !this.ui.levelMenu.contains(e.target)) {
+                    this.ui.levelMenu.hidden = true;
+                }
+            });
+        }
+
         if (this.ui.btnRestart) {
             this.ui.btnRestart.addEventListener("click", () => {
                 this.audio.unlock();
@@ -103,16 +116,47 @@ class Game {
 
     _syncUI() {
         if (this.ui.levelPill && this.level) {
-            const romanTotal = "V";
-            this.ui.levelPill.textContent = `Chamber ${this.level.roman} / ${romanTotal}`;
+            this.ui.levelPill.textContent = `Level ${this.level.roman} / V ▾`;
         }
         if (this.ui.btnPause) {
             this.ui.btnPause.textContent = this.state === GAME_STATES.PAUSED ? "Resume" : "Pause";
         }
+        this._renderLevelMenu();
     }
 
-    loadLevel(index) {
-        this.level = this.levelManager.loadLevel(index);
+    _renderLevelMenu() {
+        if (!this.ui.levelMenu) return;
+        const summaries = this.levelManager.getLevelSummaries();
+        this.ui.levelMenu.innerHTML = "";
+        for (const item of summaries) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `level-item${item.current ? " is-current" : ""}`;
+            btn.disabled = !item.unlocked;
+
+            const mark = item.completed ? "✓ " : (!item.unlocked ? "🔒 " : "");
+            const labelSpan = document.createElement("span");
+            labelSpan.textContent = `${mark}${item.roman}. ${item.name}`;
+
+            const diffSpan = document.createElement("span");
+            diffSpan.className = "level-diff";
+            diffSpan.textContent = item.difficulty;
+
+            btn.appendChild(labelSpan);
+            btn.appendChild(diffSpan);
+
+            btn.addEventListener("click", () => {
+                if (!item.unlocked || this.levelManager.transition.active) return;
+                this.audio.unlock();
+                this.ui.levelMenu.hidden = true;
+                this.transitionToLevel(item.index);
+            });
+            this.ui.levelMenu.appendChild(btn);
+        }
+    }
+
+    loadLevel(index, options = {}) {
+        this.level = this.levelManager.loadLevel(index, options);
         this.channels.clear();
         this.particles.particles.length = 0;
         this.chronos.active = false;
@@ -121,14 +165,30 @@ class Game {
         this._syncUI();
     }
 
+    transitionToLevel(index) {
+        this.levelManager.beginTransition(
+            index,
+            (targetIdx) => {
+                this.loadLevel(targetIdx);
+                this.state = GAME_STATES.PLAYING;
+                this._syncUI();
+            }
+        );
+    }
+
     startGame() {
         this.loadLevel(0);
         this.state = GAME_STATES.PLAYING;
         this._syncUI();
     }
 
-    restartLevel() {
-        this.loadLevel(this.levelManager.currentIndex);
+    restartLevel({ useCheckpoint = false } = {}) {
+        this.level = this.levelManager.resetLevel({ useCheckpoint });
+        this.channels.clear();
+        this.particles.particles.length = 0;
+        this.chronos.active = false;
+        this.chronos.remaining = 0;
+        this.chronos.cooldown = 0;
         this.state = GAME_STATES.PLAYING;
         this._syncUI();
     }
@@ -155,6 +215,13 @@ class Game {
     }
 
     update(dt) {
+        // Handle active level fade transition
+        if (this.levelManager.transition.active) {
+            this.levelManager.updateTransition(dt);
+            this.particles.update(dt, false);
+            return;
+        }
+
         // Global mute shortcut
         if (this.input.wasPressed("KeyM")) {
             const muted = this.audio.toggleMute();
@@ -184,7 +251,7 @@ class Game {
 
         if (this.input.wasPressed("KeyR")) {
             if (this.state === GAME_STATES.PLAYING || this.state === GAME_STATES.PAUSED || this.state === GAME_STATES.GAME_OVER) {
-                this.restartLevel();
+                this.restartLevel({ useCheckpoint: false });
                 return;
             }
         }
@@ -198,8 +265,8 @@ class Game {
             if (this.level) {
                 this.level.player.animController.update(dt);
             }
-            if (this.input.wasAnyPressed(["Space", "Enter", "KeyR"])) {
-                this.restartLevel();
+            if (this.input.wasAnyPressed(["Space", "Enter"])) {
+                this.restartLevel({ useCheckpoint: this.levelManager.hasActiveCheckpoint() });
             }
             return;
         }
@@ -212,11 +279,10 @@ class Game {
             if (this.input.wasAnyPressed(["Space", "Enter"])) {
                 const nextIndex = this.levelManager.currentIndex + 1;
                 if (nextIndex < this.levelManager.count) {
-                    this.loadLevel(nextIndex);
-                    this.state = GAME_STATES.PLAYING;
-                    this._syncUI();
+                    this.transitionToLevel(nextIndex);
                 } else {
                     this.state = GAME_STATES.VICTORY;
+                    this._syncUI();
                 }
             }
             return;
@@ -228,7 +294,7 @@ class Game {
                 this.level.player.animController.update(dt);
             }
             if (this.input.wasAnyPressed(["Space", "Enter"])) {
-                this.startGame();
+                this.transitionToLevel(0);
             }
             return;
         }
@@ -336,28 +402,35 @@ class Game {
             return;
         }
 
-        // 7. Update Time Shards
+        // 7. Update Checkpoints & Time Shards
+        for (const cp of lvl.checkpoints || []) {
+            if (cp.update(dt, lvl.player, this.audio, this.particles)) {
+                this.levelManager.activateCheckpoint(cp, lvl);
+            }
+        }
+
         let collectedCount = 0;
         for (const shard of lvl.shards) {
             shard.update(dt, lvl.player, this.audio, this.particles);
             if (shard.collected) collectedCount++;
         }
 
-        // 8. Update Obelisk & check completion
-        const allCollected = collectedCount === lvl.shards.length;
+        // 8. Update Obelisk, Exit Archway & evaluate level completion condition
+        const allCollected = collectedCount >= lvl.completionCondition.requiredShards;
         lvl.obelisk.update(dt, allCollected, this.audio);
-        if (lvl.obelisk.checkReached(lvl.player)) {
+        lvl.exitPortal.update(dt, lvl.obelisk.awakened);
+
+        const completion = this.levelManager.evaluateCompletion(lvl, collectedCount);
+        if (completion.exited) {
             lvl.player.animController.triggerVictory(true);
             this.particles.emitRuneBurst(
                 lvl.player.x + lvl.player.w * 0.5,
                 lvl.player.y + 8,
                 22
             );
-            if (this.levelManager.currentIndex === this.levelManager.count - 1) {
-                this.state = GAME_STATES.VICTORY;
-            } else {
-                this.state = GAME_STATES.LEVEL_COMPLETE;
-            }
+            const { hasNext } = this.levelManager.completeCurrentLevel();
+            this._syncUI();
+            this.state = hasNext ? GAME_STATES.LEVEL_COMPLETE : GAME_STATES.VICTORY;
         }
 
         // 9. Update atmospheric & burst particles
@@ -371,7 +444,11 @@ class Game {
             this.level,
             this.chronos,
             this.particles,
-            dt
+            dt,
+            {
+                hasCheckpoint: this.levelManager.hasActiveCheckpoint(),
+                transitionAlpha: this.levelManager.getTransitionAlpha()
+            }
         );
     }
 }

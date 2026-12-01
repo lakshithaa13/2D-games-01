@@ -1,36 +1,142 @@
 /**
- * Modular Level Manager & Five Single-Screen Chambers (960 x 540)
- * All five levels run on the same shared engine.
+ * Centralized Five-Level Management System for "Obelisk: Sands of Time"
+ *
+ * Strictly manages EXACTLY FIVE levels:
+ *   1. The Forgotten Courtyard (Easy)
+ *   2. The Spinning Chambers   (Medium)
+ *   3. The Shattered Path      (Medium-Hard)
+ *   4. The Eroding Winds       (Hard)
+ *   5. The Last Obelisk        (Very Hard)
+ *
+ * Implements initialization, loading, resetting, unlocking, completion evaluation,
+ * smooth transitions, and checkpoint persistence across one shared engine.
  */
 class LevelManager {
+    static TOTAL_LEVELS = 5;
+    static STORAGE_KEY = "obelisk_sands_of_time_progress_v1";
+
     constructor() {
         this.levels = LevelManager.createBlueprints();
+        if (this.levels.length !== LevelManager.TOTAL_LEVELS) {
+            throw new Error(`Expected exactly ${LevelManager.TOTAL_LEVELS} levels, found ${this.levels.length}`);
+        }
+
         this.currentIndex = 0;
+        this.unlockedCount = 1;
+        this.completedIndices = new Set();
+        this.activeCheckpoint = null;
+
+        this.transition = {
+            active: false,
+            phase: "idle", // idle | out | in
+            progress: 0,
+            duration: 0.35,
+            targetIndex: 0,
+            onComplete: null
+        };
+
+        this.init();
+    }
+
+    init() {
+        this.currentIndex = 0;
+        this.unlockedCount = 1;
+        this.completedIndices.clear();
+        this.activeCheckpoint = null;
+        this._restoreProgress();
     }
 
     get count() {
-        return this.levels.length;
+        return LevelManager.TOTAL_LEVELS;
     }
 
     get currentBlueprint() {
         return this.levels[this.currentIndex];
     }
 
-    loadLevel(index) {
-        const safeIndex = Math.max(0, Math.min(this.levels.length - 1, index));
+    isUnlocked(index) {
+        return index >= 0 && index < this.count && index < this.unlockedCount;
+    }
+
+    isCompleted(index) {
+        return this.completedIndices.has(index);
+    }
+
+    unlockLevel(index) {
+        if (index < 0 || index >= this.count) return;
+        if (index + 1 > this.unlockedCount) {
+            this.unlockedCount = index + 1;
+            this._saveProgress();
+        }
+    }
+
+    getLevelSummaries() {
+        return this.levels.map((bp, index) => ({
+            index,
+            roman: bp.roman,
+            name: bp.name,
+            difficulty: bp.difficulty,
+            unlocked: this.isUnlocked(index),
+            completed: this.isCompleted(index),
+            current: index === this.currentIndex
+        }));
+    }
+
+    activateCheckpoint(checkpoint, level) {
+        if (!checkpoint) return;
+        this.activeCheckpoint = {
+            levelIndex: level.index,
+            id: checkpoint.id,
+            x: checkpoint.x,
+            y: checkpoint.y - 2,
+            collectedShardIndices: level.shards
+                .map((s, idx) => (s.collected ? idx : -1))
+                .filter((idx) => idx >= 0),
+            activatedLevers: level.levers.map((l) => Boolean(l.active)),
+            latchedPlates: level.pressurePlates.map((p) => Boolean(p.latch && p.active))
+        };
+    }
+
+    clearCheckpoint() {
+        this.activeCheckpoint = null;
+    }
+
+    hasActiveCheckpoint() {
+        return Boolean(this.activeCheckpoint && this.activeCheckpoint.levelIndex === this.currentIndex);
+    }
+
+    loadLevel(index, options = {}) {
+        const safeIndex = Math.max(0, Math.min(this.count - 1, index));
+        if (options.unlockIfNeeded) {
+            this.unlockLevel(safeIndex);
+        }
+        if (!options.preserveCheckpoint) {
+            this.clearCheckpoint();
+        }
         this.currentIndex = safeIndex;
+
         const bp = this.levels[safeIndex];
         const E = window.GameEntities;
         const P = window.PlatformSystem;
 
-        return {
+        const spawnPos = this.hasActiveCheckpoint()
+            ? { x: this.activeCheckpoint.x, y: this.activeCheckpoint.y }
+            : { x: bp.spawn.x, y: bp.spawn.y };
+
+        const level = {
             index: safeIndex,
             roman: bp.roman,
             name: bp.name,
+            difficulty: bp.difficulty,
             hint: bp.hint,
             palette: bp.palette,
             movement: bp.movement || { preset: "standard" },
-            player: new E.Player(bp.spawn.x, bp.spawn.y, bp.movement || { preset: "standard" }),
+            completionCondition: {
+                type: "awaken_obelisk_and_exit",
+                description: `Gather all ${bp.shards.length} Time Shards to awaken the Obelisk, then enter the Exit Archway.`,
+                requiredShards: bp.shards.length
+            },
+            player: new E.Player(spawnPos.x, spawnPos.y, bp.movement || { preset: "standard" }),
             platforms: bp.platforms.map((p) => new P.Platform(p)),
             unstablePlatforms: (bp.unstablePlatforms || []).map((u) => new P.UnstablePlatform(u)),
             movingPlatforms: (bp.movingPlatforms || []).map((m) => new P.MovingPlatform(m)),
@@ -42,23 +148,151 @@ class LevelManager {
             shards: bp.shards.map((s) => new E.TimeShard(s)),
             hazards: (bp.hazards || []).map((h) => new E.Hazard(h)),
             gears: (bp.gears || []).map((g) => new E.GearProp(g)),
+            checkpoints: (bp.checkpoints || []).map((cp) => new E.Checkpoint(cp)),
             pillars: bp.pillars || [],
             environment: bp.environment || {},
-            obelisk: new E.Obelisk(bp.obelisk)
+            obelisk: new E.Obelisk(bp.obelisk),
+            exitPortal: new E.ExitPortal(bp.exit)
         };
+
+        // Restore checkpoint progress if respawning at a checkpoint
+        if (this.hasActiveCheckpoint()) {
+            const cp = this.activeCheckpoint;
+            for (const shardIdx of cp.collectedShardIndices) {
+                if (level.shards[shardIdx]) {
+                    level.shards[shardIdx].collected = true;
+                }
+            }
+            cp.activatedLevers.forEach((isActive, idx) => {
+                if (level.levers[idx]) level.levers[idx].active = isActive;
+            });
+            cp.latchedPlates.forEach((isLatched, idx) => {
+                if (level.pressurePlates[idx] && isLatched) level.pressurePlates[idx].active = true;
+            });
+            for (const c of level.checkpoints) {
+                if (c.id === cp.id) c.activated = true;
+            }
+        }
+
+        return level;
+    }
+
+    resetLevel({ useCheckpoint = false } = {}) {
+        if (!useCheckpoint) {
+            this.clearCheckpoint();
+        }
+        return this.loadLevel(this.currentIndex, { preserveCheckpoint: useCheckpoint });
+    }
+
+    evaluateCompletion(level, collectedCount) {
+        const allShardsCollected = collectedCount >= level.completionCondition.requiredShards;
+        const obeliskAwakened = level.obelisk.awakened;
+        const exited = level.exitPortal.checkEntered(level.player);
+        return { allShardsCollected, obeliskAwakened, exited };
+    }
+
+    completeCurrentLevel() {
+        this.completedIndices.add(this.currentIndex);
+        this.clearCheckpoint();
+        const nextIndex = this.currentIndex + 1;
+        const hasNext = nextIndex < this.count;
+        if (hasNext) {
+            this.unlockLevel(nextIndex);
+        }
+        this._saveProgress();
+        return { hasNext, nextIndex };
+    }
+
+    beginTransition(targetIndex, onSwap, onComplete = null) {
+        this.transition.active = true;
+        this.transition.phase = "out";
+        this.transition.progress = 0;
+        this.transition.targetIndex = Math.max(0, Math.min(this.count - 1, targetIndex));
+        this.transition.onSwap = onSwap;
+        this.transition.onComplete = onComplete;
+    }
+
+    updateTransition(dt) {
+        if (!this.transition.active) return;
+        const t = this.transition;
+        t.progress += dt / t.duration;
+
+        if (t.phase === "out" && t.progress >= 1) {
+            t.phase = "in";
+            t.progress = 0;
+            if (typeof t.onSwap === "function") {
+                t.onSwap(t.targetIndex);
+            }
+        } else if (t.phase === "in" && t.progress >= 1) {
+            t.active = false;
+            t.phase = "idle";
+            t.progress = 0;
+            const done = t.onComplete;
+            t.onSwap = null;
+            t.onComplete = null;
+            if (typeof done === "function") {
+                done();
+            }
+        }
+    }
+
+    getTransitionAlpha() {
+        if (!this.transition.active) return 0;
+        return this.transition.phase === "out"
+            ? Math.min(1, this.transition.progress)
+            : Math.max(0, 1 - this.transition.progress);
+    }
+
+    _saveProgress() {
+        try {
+            window.localStorage.setItem(
+                LevelManager.STORAGE_KEY,
+                JSON.stringify({
+                    unlockedCount: this.unlockedCount,
+                    completed: Array.from(this.completedIndices)
+                })
+            );
+        } catch (_) {
+            // Ignore storage restrictions
+        }
+    }
+
+    _restoreProgress() {
+        try {
+            const raw = window.localStorage.getItem(LevelManager.STORAGE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (Number.isInteger(parsed.unlockedCount)) {
+                this.unlockedCount = Math.max(1, Math.min(this.count, parsed.unlockedCount));
+            }
+            if (Array.isArray(parsed.completed)) {
+                for (const idx of parsed.completed) {
+                    if (Number.isInteger(idx) && idx >= 0 && idx < this.count) {
+                        this.completedIndices.add(idx);
+                    }
+                }
+            }
+        } catch (_) {
+            // Ignore storage restrictions
+        }
     }
 
     static createBlueprints() {
         return [
-            // CHAMBER I: SUNLIT ANTECHAMBER
+            // LEVEL 1: THE FORGOTTEN COURTYARD – EASY
             {
                 roman: "I",
-                name: "Sunlit Antechamber",
-                hint: "Step onto the brass plate to unseal the gate, gather all 3 Time Shards, and awaken the Obelisk.",
+                name: "The Forgotten Courtyard",
+                difficulty: "Easy",
+                hint: "Step onto the brass plate to unseal the gate, awaken the Obelisk, and enter the Exit Archway.",
                 movement: { preset: "standard" },
                 palette: { skyTop: "#3a2216", skyMid: "#8c4e28", skyLow: "#dfb06c", beamColor: "rgba(255, 224, 155, 0.14)" },
                 spawn: { x: 64, y: 444 },
-                obelisk: { x: 860, y: 388 },
+                obelisk: { x: 806, y: 388 },
+                exit: { x: 888, y: 418 },
+                checkpoints: [
+                    { id: "l1_cp1", x: 552, y: 254 }
+                ],
                 platforms: [
                     { x: 0, y: 492, w: 960, h: 48, style: "floor", kind: "permanent" },
                     { x: 210, y: 424, w: 120, h: 20, oneWay: true, kind: "elevated" },
@@ -77,8 +311,8 @@ class LevelManager {
                 ],
                 shards: [
                     { x: 258, y: 382 },
-                    { x: 600, y: 254 },
-                    { x: 785, y: 446 }
+                    { x: 616, y: 254 },
+                    { x: 756, y: 446 }
                 ],
                 hazards: [
                     { x: 472, y: 480, w: 86, h: 12, kind: "spikes" }
@@ -149,15 +383,20 @@ class LevelManager {
                 }
             },
 
-            // CHAMBER II: HALL OF BRASS GEARS
+            // LEVEL 2: THE SPINNING CHAMBERS – MEDIUM
             {
                 roman: "II",
-                name: "Hall of Brass Gears",
-                hint: "Cross the brass ferry and pull the lever (E) to power the counterweight lift.",
+                name: "The Spinning Chambers",
+                difficulty: "Medium",
+                hint: "Cross the brass ferry, activate the counterweight lever (E), and climb to the Exit Archway.",
                 movement: { preset: "standard", airAcceleration: 1180 },
                 palette: { skyTop: "#2f1b15", skyMid: "#784225", skyLow: "#d29a57", beamColor: "rgba(255, 206, 130, 0.13)" },
                 spawn: { x: 52, y: 444 },
-                obelisk: { x: 874, y: 146 },
+                obelisk: { x: 814, y: 146 },
+                exit: { x: 892, y: 176 },
+                checkpoints: [
+                    { id: "l2_cp1", x: 760, y: 448 }
+                ],
                 platforms: [
                     { x: 0, y: 492, w: 320, h: 48, style: "floor", kind: "permanent" },
                     { x: 610, y: 492, w: 350, h: 48, style: "floor", kind: "permanent" },
@@ -179,7 +418,7 @@ class LevelManager {
                 shards: [
                     { x: 454, y: 418 },
                     { x: 274, y: 260 },
-                    { x: 800, y: 208 }
+                    { x: 774, y: 208 }
                 ],
                 hazards: [
                     { x: 320, y: 516, w: 290, h: 24, kind: "sandpit" }
@@ -252,15 +491,20 @@ class LevelManager {
                 }
             },
 
-            // CHAMBER III: THE CHRONOS BRIDGE
+            // LEVEL 3: THE SHATTERED PATH – MEDIUM-HARD
             {
                 roman: "III",
-                name: "The Chronos Bridge",
-                hint: "Press Shift or F for Chronos Pulse: solidify sand-bridges and freeze timed gates.",
+                name: "The Shattered Path",
+                difficulty: "Medium-Hard",
+                hint: "Press Shift or F for Chronos Pulse: solidify shattered sand-bridges and freeze timed gates.",
                 movement: { preset: "agile" },
                 palette: { skyTop: "#202330", skyMid: "#5b4232", skyLow: "#cb9c5e", beamColor: "rgba(130, 240, 232, 0.11)" },
                 spawn: { x: 48, y: 444 },
-                obelisk: { x: 874, y: 246 },
+                obelisk: { x: 812, y: 246 },
+                exit: { x: 892, y: 276 },
+                checkpoints: [
+                    { id: "l3_cp1", x: 514, y: 448 }
+                ],
                 platforms: [
                     { x: 0, y: 492, w: 230, h: 48, style: "floor", kind: "permanent" },
                     { x: 405, y: 492, w: 150, h: 48, style: "floor", kind: "permanent" },
@@ -358,15 +602,20 @@ class LevelManager {
                 }
             },
 
-            // CHAMBER IV: TWIN SUNDIAL VAULT
+            // LEVEL 4: THE ERODING WINDS – HARD
             {
                 roman: "IV",
-                name: "Twin Sundial Vault",
-                hint: "Push the stone cube onto the upper plate, pull the vault lever, and cross the Chronos bridge.",
+                name: "The Eroding Winds",
+                difficulty: "Hard",
+                hint: "Weight the upper sundial plate with the stone cube, pull the vault lever (E), and brave the Chronos bridge.",
                 movement: { preset: "vault" },
                 palette: { skyTop: "#2b1c26", skyMid: "#6f4134", skyLow: "#d9a05d", beamColor: "rgba(255, 214, 146, 0.13)" },
                 spawn: { x: 46, y: 444 },
-                obelisk: { x: 866, y: 111 },
+                obelisk: { x: 792, y: 111 },
+                exit: { x: 884, y: 141 },
+                checkpoints: [
+                    { id: "l4_cp1", x: 716, y: 448 }
+                ],
                 platforms: [
                     { x: 0, y: 492, w: 960, h: 48, style: "floor", kind: "permanent" },
                     { x: 262, y: 420, w: 78, h: 18, oneWay: true, kind: "narrow" },
@@ -389,7 +638,7 @@ class LevelManager {
                     { x: 620, y: 382, w: 22, h: 110, channel: "sunGate", chronosLock: true }
                 ],
                 levers: [
-                    { x: 750, y: 456, channel: "liftB" }
+                    { x: 768, y: 456, channel: "liftB" }
                 ],
                 movingPlatforms: [
                     { x: 564, y: 424, w: 94, h: 18, endX: 564, endY: 222, speed: 88, requiresChannel: "liftB", chronosFreeze: true, kind: "gear_controlled" }
@@ -399,7 +648,7 @@ class LevelManager {
                 ],
                 shards: [
                     { x: 200, y: 226 },
-                    { x: 682, y: 446 },
+                    { x: 662, y: 446 },
                     { x: 354, y: 164 }
                 ],
                 hazards: [
@@ -474,15 +723,20 @@ class LevelManager {
                 }
             },
 
-            // CHAMBER V: SANCTUM OF THE GRAND OBELISK
+            // LEVEL 5: THE LAST OBELISK – VERY HARD
             {
                 roman: "V",
-                name: "Sanctum of the Grand Obelisk",
-                hint: "Align all levers, stone weights, and Chronos bridges to collect all 4 Shards and claim the Grand Obelisk.",
+                name: "The Last Obelisk",
+                difficulty: "Very Hard",
+                hint: "Master levers, stone weights, unstable tiles, and Chronos bridges to awaken the Last Obelisk.",
                 movement: { preset: "master" },
                 palette: { skyTop: "#191c2b", skyMid: "#5b3634", skyLow: "#d99d56", beamColor: "rgba(110, 238, 228, 0.14)" },
                 spawn: { x: 46, y: 444 },
-                obelisk: { x: 866, y: 121 },
+                obelisk: { x: 822, y: 121 },
+                exit: { x: 896, y: 151 },
+                checkpoints: [
+                    { id: "l5_cp1", x: 418, y: 186 }
+                ],
                 platforms: [
                     { x: 0, y: 492, w: 260, h: 48, style: "floor", kind: "permanent" },
                     { x: 700, y: 492, w: 260, h: 48, style: "floor", kind: "permanent" },
@@ -491,7 +745,7 @@ class LevelManager {
                     { x: 18, y: 252, w: 148, h: 20, kind: "permanent" },
                     { x: 342, y: 230, w: 252, h: 22, kind: "permanent" },
                     { x: 580, y: 198, w: 14, h: 32, kind: "permanent" }, // Stone bumper keeping block on plate
-                    { x: 816, y: 225, w: 134, h: 22, kind: "permanent" }
+                    { x: 814, y: 225, w: 140, h: 22, kind: "permanent" }
                 ],
                 unstablePlatforms: [
                     { x: 175, y: 440, w: 66, h: 16, oneWay: true }

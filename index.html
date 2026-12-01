@@ -32,9 +32,12 @@
                 </div>
             </div>
             <div class="top-controls">
-                <span id="hudLevelPill" class="pill">Chamber I / V</span>
-                <button id="btnRestart" class="ui-btn" type="button" title="Restart Chamber (R)">Restart</button>
-                <button id="btnPause" class="ui-btn" type="button" title="Pause (P / Esc)">Pause</button>
+                <div class="level-menu-wrap">
+                    <button id="hudLevelPill" class="pill pill-btn" type="button" title="Select Unlocked Level">Level I / V ▾</button>
+                    <div id="levelMenu" class="level-menu" hidden></div>
+                </div>
+                <button id="btnRestart" class="ui-btn" type="button" title="Reset Level (R)">Restart</button>
+                <button id="btnPause" class="ui-btn" type="button" title="Pause (Esc / P)">Pause</button>
                 <button id="btnMute" class="ui-btn" type="button" title="Toggle Audio (M)">Audio: On</button>
             </div>
         </header>

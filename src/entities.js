@@ -268,6 +268,53 @@ class GearProp {
     }
 }
 
+class Checkpoint {
+    constructor({ x, y, id = "cp1" }) {
+        this.id = id;
+        this.x = x;
+        this.y = y;
+        this.w = 26;
+        this.h = 44;
+        this.activated = false;
+        this.glow = 0;
+    }
+
+    update(dt, player, audio, particles) {
+        if (!this.activated && CollisionSystem.intersects(player, this)) {
+            this.activated = true;
+            if (audio) audio.playSwitch();
+            if (particles) particles.emitRuneBurst(this.x + this.w * 0.5, this.y + 10, 12);
+            return true;
+        }
+        const target = this.activated ? 1 : 0.12;
+        this.glow += (target - this.glow) * Math.min(1, dt * 6);
+        return false;
+    }
+}
+
+class ExitPortal {
+    constructor({ x, y }) {
+        this.x = x;
+        this.y = y;
+        this.w = 44;
+        this.h = 74;
+        this.open = false;
+        this.openAnim = 0;
+    }
+
+    update(dt, obeliskAwakened) {
+        this.open = Boolean(obeliskAwakened);
+        const target = this.open ? 1 : 0;
+        this.openAnim += (target - this.openAnim) * Math.min(1, dt * 5);
+    }
+
+    checkEntered(player) {
+        if (!this.open) return false;
+        const zone = { x: this.x + 8, y: this.y + 14, w: this.w - 16, h: this.h - 14 };
+        return CollisionSystem.intersects(player, zone);
+    }
+}
+
 class Obelisk {
     constructor({ x, y }) {
         this.x = x;
@@ -296,8 +343,6 @@ class Obelisk {
 
 window.GameEntities = {
     Player,
-    Platform,
-    MovingPlatform,
     ChronosBridge,
     SandGate,
     PressurePlate,
@@ -306,5 +351,7 @@ window.GameEntities = {
     TimeShard,
     Hazard,
     GearProp,
+    Checkpoint,
+    ExitPortal,
     Obelisk
 };
