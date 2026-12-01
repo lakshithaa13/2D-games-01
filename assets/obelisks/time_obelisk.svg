@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 220" width="120" height="220">
+  <defs>
+    <linearGradient id="obeliskLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4e4656"/>
+      <stop offset="100%" stop-color="#2c2633"/>
+    </linearGradient>
+    <linearGradient id="obeliskRight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#28222e"/>
+      <stop offset="100%" stop-color="#17131c"/>
+    </linearGradient>
+    <linearGradient id="capstoneGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0b0"/>
+      <stop offset="55%" stop-color="#d89d3b"/>
+      <stop offset="100%" stop-color="#875817"/>
+    </linearGradient>
+    <radialGradient id="runeAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#b8ffff" stop-opacity="0.95"/>
+      <stop offset="40%" stop-color="#42dfd7" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#42dfd7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Aura -->
+  <ellipse cx="60" cy="112" rx="52" ry="86" fill="url(#runeAura)"/>
+
+  <!-- Sandstone Pedestal -->
+  <path d="M16 196 L104 196 L112 216 L8 216 Z" fill="#b47e47"/>
+  <path d="M24 182 L96 182 L102 196 L18 196 Z" fill="#d9a566"/>
+
+  <!-- Monolith Shaft -->
+  <polygon points="44,44 60,44 60,182 32,182" fill="url(#obeliskLeft)"/>
+  <polygon points="60,44 76,44 88,182 60,182" fill="url(#obeliskRight)"/>
+
+  <!-- Floating Golden Pyramidion -->
+  <polygon points="60,10 78,40 60,40" fill="#c78a2f"/>
+  <polygon points="60,10 42,40 60,40" fill="url(#capstoneGold)"/>
+
+  <!-- Engraved Time Runes -->
+  <g stroke="#78fff6" stroke-width="2.6" stroke-linecap="round" fill="none">
+    <polygon points="60,64 68,78 60,92 52,78"/>
+    <line x1="60" y1="98" x2="60" y2="124"/>
+    <circle cx="60" cy="138" r="7"/>
+    <path d="M51 156 L60 166 L69 156"/>
+  </g>
+</svg>

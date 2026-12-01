@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obelisk: Sands of Time</title>
+    <link rel="icon" type="image/svg+xml" href="assets/obelisks/time_obelisk.svg">
+    <link rel="stylesheet" href="style.css">
+    <script defer src="assets/audio/audio_engine.js"></script>
+    <script defer src="src/input.js"></script>
+    <script defer src="src/collision.js"></script>
+    <script defer src="src/character_animator.js"></script>
+    <script defer src="src/entities.js"></script>
+    <script defer src="src/levels.js"></script>
+    <script defer src="src/environment.js"></script>
+    <script defer src="src/renderer.js"></script>
+    <script defer src="game.js"></script>
+</head>
+<body>
+    <div class="temple-backdrop">
+        <header class="top-bar">
+            <div class="brand">
+                <span class="brand-emblem" aria-hidden="true">◆</span>
+                <div>
+                    <h1>Obelisk: Sands of Time</h1>
+                    <p class="subtitle">Ancient Puzzle Platformer</p>
+                </div>
+            </div>
+            <div class="top-controls">
+                <span id="hudLevelPill" class="pill">Chamber I / V</span>
+                <button id="btnRestart" class="ui-btn" type="button" title="Restart Chamber (R)">Restart</button>
+                <button id="btnPause" class="ui-btn" type="button" title="Pause (P / Esc)">Pause</button>
+                <button id="btnMute" class="ui-btn" type="button" title="Toggle Audio (M)">Audio: On</button>
+            </div>
+        </header>
+
+        <main class="stage-shell">
+            <div class="canvas-frame">
+                <canvas id="gameCanvas" width="960" height="540" aria-label="Obelisk: Sands of Time Game Canvas"></canvas>
+            </div>
+        </main>
+
+        <footer class="controls-bar">
+            <div class="key-group"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> <span>Move</span></div>
+            <div class="key-group"><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> <span>Jump</span></div>
+            <div class="key-group"><kbd>E</kbd> <span>Pull Lever</span></div>
+            <div class="key-group"><kbd>Shift</kbd> / <kbd>F</kbd> <span>Chronos Pulse</span></div>
+            <div class="key-group"><kbd>R</kbd> <span>Reset Chamber</span></div>
+            <div class="key-group"><kbd>P</kbd> <span>Pause</span></div>
+        </footer>
+    </div>
+</body>
+</html>

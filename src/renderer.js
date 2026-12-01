@@ -1,0 +1,702 @@
+/**
+ * Illustrated 2D Fantasy Renderer for "Obelisk: Sands of Time"
+ * Features multi-layered sandstone textures, smooth gradients, atmospheric light shafts,
+ * realistic shadows, glowing runes, and zero pixel-art edges.
+ */
+class ParticleSystem {
+    constructor() {
+        this.particles = [];
+        this.ambientMotes = Array.from({ length: 34 }, () => ({
+            x: Math.random() * 960,
+            y: Math.random() * 540,
+            r: 1.1 + Math.random() * 2.2,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -6 - Math.random() * 14,
+            alpha: 0.18 + Math.random() * 0.45,
+            phase: Math.random() * Math.PI * 2
+        }));
+    }
+
+    emitSandBurst(x, y, count = 8) {
+        for (let i = 0; i < count; i++) {
+            const angle = -Math.PI * Math.random();
+            const speed = 28 + Math.random() * 75;
+            this.particles.push({
+                x,
+                y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 15,
+                r: 2 + Math.random() * 3,
+                life: 0.35 + Math.random() * 0.3,
+                maxLife: 0.65,
+                color: "#e6b877"
+            });
+        }
+    }
+
+    emitRuneBurst(x, y, count = 14) {
+        for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+            const speed = 40 + Math.random() * 110;
+            this.particles.push({
+                x,
+                y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                r: 2.2 + Math.random() * 3.4,
+                life: 0.55 + Math.random() * 0.35,
+                maxLife: 0.9,
+                color: i % 2 === 0 ? "#7cfcf4" : "#ffd984"
+            });
+        }
+    }
+
+    update(dt, chronosActive) {
+        const timeScale = chronosActive ? 0.35 : 1;
+        for (const m of this.ambientMotes) {
+            m.phase += dt * 1.4;
+            m.x += (m.vx + Math.sin(m.phase) * 6) * dt * timeScale;
+            m.y += m.vy * dt * timeScale;
+            if (m.y < -10) {
+                m.y = 550;
+                m.x = Math.random() * 960;
+            }
+            if (m.x < -10) m.x = 970;
+            if (m.x > 970) m.x = -10;
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.life -= dt;
+            if (p.life <= 0) {
+                this.particles.splice(i, 1);
+                continue;
+            }
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 180 * dt;
+        }
+    }
+
+    render(ctx, chronosActive) {
+        ctx.save();
+        for (const m of this.ambientMotes) {
+            ctx.globalAlpha = m.alpha * (0.7 + 0.3 * Math.sin(m.phase * 1.5));
+            ctx.fillStyle = chronosActive ? "#8efbf4" : "#ffe1a6";
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        for (const p of this.particles) {
+            const t = Math.max(0, p.life / p.maxLife);
+            ctx.globalAlpha = t;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * t, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+}
+
+class IllustratedRenderer {
+    constructor(width, height) {
+        this.width = width;
+        this.height = height;
+        this.environmentRenderer = new window.EnvironmentRenderer(width, height);
+        this.characterRenderer = new window.ExplorerCharacterRenderer();
+        this.assets = this._loadSvgAssets();
+        this.time = 0;
+    }
+
+    _loadSvgAssets() {
+        const paths = {
+            explorer: "assets/player/explorer.svg",
+            pillar: "assets/environment/sandstone_pillar.svg",
+            gear: "assets/gears/brass_gear.svg",
+            obelisk: "assets/obelisks/time_obelisk.svg",
+            aura: "assets/effects/chronos_aura.svg"
+        };
+        const images = {};
+        for (const [key, src] of Object.entries(paths)) {
+            const img = new Image();
+            img.src = src;
+            images[key] = img;
+        }
+        return images;
+    }
+
+    render(ctx, state, level, chronosState, particles, dt) {
+        this.time += dt;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+
+        if (!level) {
+            particles.render(ctx, false);
+            this._renderTitleOverlay(ctx);
+            return;
+        }
+
+        // Layers 1-3: Distant mountains, temple structures, monoliths, staircases, middle pillars & sunbeams
+        this.environmentRenderer.renderBackgroundLayers(ctx, level, this.time, chronosState.active);
+
+        // Animated mechanical gears & interactive puzzle elements
+        this._renderGears(ctx, level.gears, chronosState.active);
+        this._renderChronosBridges(ctx, level.chronosBridges);
+
+        // Layer 5: Interactive gameplay platforms & sand-covered ground
+        this.environmentRenderer.renderInteractivePlatforms(ctx, level.platforms);
+
+        this._renderMovingPlatforms(ctx, level.movingPlatforms);
+        this._renderSandGates(ctx, level.sandGates);
+        this._renderHazards(ctx, level.hazards);
+        this._renderPressurePlates(ctx, level.pressurePlates);
+        this._renderLevers(ctx, level.levers);
+        this._renderStoneBlocks(ctx, level.stoneBlocks);
+        this._renderObelisk(ctx, level.obelisk);
+        this._renderShards(ctx, level.shards);
+        this._renderPlayer(ctx, level.player, chronosState.active);
+
+        // Layer 4: Foreground desert rocks & sand drifts
+        this.environmentRenderer.renderForegroundLayer(ctx, level);
+
+        particles.render(ctx, chronosState.active);
+        this._renderAtmosphericVignette(ctx, chronosState);
+        if (state !== "TITLE") {
+            this._renderHUD(ctx, level, chronosState);
+        }
+
+        if (state === "TITLE") {
+            this._renderTitleOverlay(ctx);
+        } else if (state === "PAUSED") {
+            this._renderModalOverlay(ctx, "Chamber Paused", "Time stands still within the temple.", [
+                "Press P or Esc to Resume",
+                "Press R to Restart Chamber"
+            ]);
+        } else if (state === "GAME_OVER") {
+            this._renderModalOverlay(ctx, "Consumed by the Sands", "The chamber's traps claimed the explorer.", [
+                "Press R or Space to Retry Chamber"
+            ]);
+        } else if (state === "LEVEL_COMPLETE") {
+            this._renderModalOverlay(ctx, `Chamber ${level.roman} Awakened`, `"${level.name}" conquered.`, [
+                "Press Space or Enter for Next Chamber"
+            ]);
+        } else if (state === "VICTORY") {
+            this._renderModalOverlay(ctx, "Master of the Sands", "All five Obelisk chambers have been awakened!", [
+                "Press Enter or Space to Play Again"
+            ]);
+        }
+    }
+
+    _renderGears(ctx, gears, chronosActive) {
+        const img = this.assets.gear;
+        for (const gear of gears) {
+            ctx.save();
+            ctx.translate(gear.x, gear.y);
+            ctx.rotate(gear.angle);
+            ctx.globalAlpha = chronosActive && gear.chronosFreeze ? 0.7 : 0.86;
+            if (img && img.complete && img.naturalWidth > 0) {
+                const size = gear.radius * 2;
+                ctx.drawImage(img, -gear.radius, -gear.radius, size, size);
+            } else {
+                ctx.fillStyle = "#b97f2f";
+                ctx.beginPath();
+                ctx.arc(0, 0, gear.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+
+    _renderMovingPlatforms(ctx, movingPlatforms) {
+        for (const mp of movingPlatforms) {
+            ctx.save();
+            // Guide rail trace
+            ctx.strokeStyle = "rgba(235, 190, 120, 0.22)";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(mp.startX + mp.w * 0.5, mp.startY + mp.h * 0.5);
+            ctx.lineTo(mp.endX + mp.w * 0.5, mp.endY + mp.h * 0.5);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Drop shadow
+            ctx.fillStyle = "rgba(18, 9, 4, 0.4)";
+            ctx.beginPath();
+            ctx.roundRect(mp.x + 3, mp.y + 6, mp.w, mp.h, 6);
+            ctx.fill();
+
+            // Ornate brass-rimmed stone platform
+            const g = ctx.createLinearGradient(mp.x, mp.y, mp.x, mp.y + mp.h);
+            g.addColorStop(0, mp.frozen ? "#7de8e0" : "#f4cb84");
+            g.addColorStop(0.4, "#c6893e");
+            g.addColorStop(1, "#6d421a");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.roundRect(mp.x, mp.y, mp.w, mp.h, 6);
+            ctx.fill();
+
+            ctx.strokeStyle = mp.frozen ? "#9ffff9" : "#ffe6ad";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // Center rune jewel
+            ctx.fillStyle = mp.frozen ? "#a6fff9" : "#5ce8de";
+            ctx.beginPath();
+            ctx.arc(mp.x + mp.w * 0.5, mp.y + mp.h * 0.5, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    _renderChronosBridges(ctx, bridges) {
+        for (const b of bridges) {
+            ctx.save();
+            ctx.globalAlpha = b.alpha;
+            if (b.solid) {
+                const glow = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y);
+                glow.addColorStop(0, "#50ded6");
+                glow.addColorStop(0.5, "#d8fffc");
+                glow.addColorStop(1, "#50ded6");
+                ctx.fillStyle = glow;
+                ctx.shadowColor = "#5ce8de";
+                ctx.shadowBlur = 16;
+                ctx.beginPath();
+                ctx.roundRect(b.x, b.y, b.w, b.h, 7);
+                ctx.fill();
+            } else {
+                ctx.strokeStyle = "#7ff5ed";
+                ctx.lineWidth = 2;
+                ctx.setLineDash([8, 6]);
+                ctx.beginPath();
+                ctx.roundRect(b.x, b.y, b.w, b.h, 7);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            ctx.restore();
+        }
+    }
+
+    _renderSandGates(ctx, gates) {
+        for (const g of gates) {
+            ctx.save();
+            const grad = ctx.createLinearGradient(g.x, g.y, g.x + g.w, g.y);
+            grad.addColorStop(0, "#755034");
+            grad.addColorStop(0.5, "#b38354");
+            grad.addColorStop(1, "#52331e");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(g.x, g.y, g.w, g.h, 4);
+            ctx.fill();
+
+            ctx.strokeStyle = "#f2c67c";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Glowing vertical rune slit
+            ctx.fillStyle = g.solid ? "#e5894b" : "#67f7ee";
+            ctx.fillRect(g.x + g.w * 0.5 - 2, g.y + 12, 4, Math.max(8, g.h - 24));
+            ctx.restore();
+        }
+    }
+
+    _renderHazards(ctx, hazards) {
+        for (const h of hazards) {
+            ctx.save();
+            if (h.kind === "sandpit") {
+                const pitGrad = ctx.createLinearGradient(0, h.y, 0, h.y + h.h);
+                pitGrad.addColorStop(0, "rgba(18, 9, 4, 0.85)");
+                pitGrad.addColorStop(1, "#0d0603");
+                ctx.fillStyle = pitGrad;
+                ctx.fillRect(h.x, h.y, h.w, h.h);
+
+                // Glowing ember/crimson warning shimmer
+                ctx.strokeStyle = "rgba(235, 110, 62, 0.65)";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(h.x, h.y + 2);
+                ctx.lineTo(h.x + h.w, h.y + 2);
+                ctx.stroke();
+            } else {
+                const count = Math.max(3, Math.floor(h.w / 14));
+                const step = h.w / count;
+                for (let i = 0; i < count; i++) {
+                    const sx = h.x + i * step;
+                    const grad = ctx.createLinearGradient(sx, h.y, sx + step, h.y + h.h);
+                    grad.addColorStop(0, "#d8a463");
+                    grad.addColorStop(1, "#5c3419");
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, h.y + h.h);
+                    ctx.lineTo(sx + step * 0.5, h.y);
+                    ctx.lineTo(sx + step, h.y + h.h);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+        }
+    }
+
+    _renderPressurePlates(ctx, plates) {
+        for (const p of plates) {
+            ctx.save();
+            const pressY = p.y + p.depress * 5;
+            ctx.fillStyle = "#5c391c";
+            ctx.fillRect(p.x - 4, p.y + 5, p.w + 8, 6);
+
+            const grad = ctx.createLinearGradient(p.x, pressY, p.x + p.w, pressY);
+            grad.addColorStop(0, p.active ? "#5ce8de" : "#e3a84e");
+            grad.addColorStop(1, p.active ? "#2f9f98" : "#9c6623");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(p.x, pressY, p.w, 7, 3);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    _renderLevers(ctx, levers) {
+        for (const l of levers) {
+            ctx.save();
+            const cx = l.x + l.w * 0.5;
+            const by = l.y + l.h;
+
+            // Pedestal
+            ctx.fillStyle = "#8c5b2e";
+            ctx.beginPath();
+            ctx.roundRect(l.x + 3, by - 10, l.w - 6, 10, 3);
+            ctx.fill();
+
+            // Lever arm
+            const angle = -0.55 + l.pullAnim * 1.1;
+            ctx.translate(cx, by - 9);
+            ctx.rotate(angle);
+            ctx.strokeStyle = "#f2c87b";
+            ctx.lineWidth = 4;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -24);
+            ctx.stroke();
+
+            ctx.fillStyle = l.active ? "#65f7ee" : "#e39543";
+            ctx.beginPath();
+            ctx.arc(0, -25, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            if (l.nearPlayer) {
+                ctx.save();
+                ctx.fillStyle = "rgba(20, 12, 8, 0.85)";
+                ctx.beginPath();
+                ctx.roundRect(l.x + l.w * 0.5 - 12, l.y - 24, 24, 20, 5);
+                ctx.fill();
+                ctx.strokeStyle = "#f0c678";
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+                ctx.fillStyle = "#fff1cf";
+                ctx.font = "bold 12px system-ui, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("E", l.x + l.w * 0.5, l.y - 10);
+                ctx.restore();
+            }
+        }
+    }
+
+    _renderStoneBlocks(ctx, blocks) {
+        for (const b of blocks) {
+            ctx.save();
+            ctx.fillStyle = "rgba(18, 9, 4, 0.4)";
+            ctx.fillRect(b.x + 3, b.y + b.h - 2, b.w - 2, 6);
+
+            const grad = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
+            grad.addColorStop(0, "#e5b272");
+            grad.addColorStop(0.55, "#b37b42");
+            grad.addColorStop(1, "#724621");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(b.x, b.y, b.w, b.h, 5);
+            ctx.fill();
+
+            ctx.strokeStyle = "#f6d79d";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Carved diamond glyph
+            ctx.strokeStyle = "#5ce8de";
+            ctx.lineWidth = 1.8;
+            const cx = b.x + b.w * 0.5;
+            const cy = b.y + b.h * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 8);
+            ctx.lineTo(cx + 8, cy);
+            ctx.lineTo(cx, cy + 8);
+            ctx.lineTo(cx - 8, cy);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    _renderObelisk(ctx, obelisk) {
+        ctx.save();
+        const cx = obelisk.x + obelisk.w * 0.5;
+        const cy = obelisk.y + obelisk.h * 0.5;
+
+        // Aura glow
+        const auraR = obelisk.awakened ? 78 + Math.sin(this.time * 4) * 8 : 42;
+        const aura = ctx.createRadialGradient(cx, cy, 6, cx, cy, auraR);
+        aura.addColorStop(0, obelisk.awakened ? "rgba(120, 255, 248, 0.65)" : "rgba(235, 180, 96, 0.2)");
+        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const img = this.assets.obelisk;
+        if (img && img.complete && img.naturalWidth > 0) {
+            ctx.globalAlpha = obelisk.awakened ? 1 : 0.72;
+            const liftY = obelisk.awakened ? Math.sin(this.time * 3) * 3 : 0;
+            ctx.drawImage(img, obelisk.x - 4, obelisk.y + liftY, obelisk.w + 8, obelisk.h);
+        } else {
+            ctx.fillStyle = "#342d3b";
+            ctx.fillRect(obelisk.x + 10, obelisk.y + 18, obelisk.w - 20, obelisk.h - 18);
+        }
+
+        if (!obelisk.awakened) {
+            ctx.fillStyle = "rgba(247, 223, 181, 0.75)";
+            ctx.font = "600 11px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("SEALED", cx, obelisk.y - 6);
+        } else {
+            ctx.fillStyle = "#98fff8";
+            ctx.font = "bold 11px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("AWAKENED", cx, obelisk.y - 8);
+        }
+        ctx.restore();
+    }
+
+    _renderShards(ctx, shards) {
+        for (const s of shards) {
+            if (s.collected) continue;
+            const bob = Math.sin(s.bobOffset) * 5;
+            const cx = s.x + s.w * 0.5;
+            const cy = s.y + s.h * 0.5 + bob;
+
+            ctx.save();
+            const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 22);
+            glow.addColorStop(0, "rgba(148, 255, 248, 0.85)");
+            glow.addColorStop(0.5, "rgba(242, 188, 92, 0.35)");
+            glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Illustrated crystal shard
+            const grad = ctx.createLinearGradient(cx - 8, cy - 12, cx + 8, cy + 12);
+            grad.addColorStop(0, "#d4ffff");
+            grad.addColorStop(0.5, "#5ce8de");
+            grad.addColorStop(1, "#e7ab48");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 13);
+            ctx.lineTo(cx + 9, cy - 1);
+            ctx.lineTo(cx, cy + 13);
+            ctx.lineTo(cx - 9, cy - 1);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    _renderPlayer(ctx, player, chronosActive) {
+        this.characterRenderer.render(ctx, player, chronosActive);
+    }
+
+    _renderAtmosphericVignette(ctx, chronosState) {
+        ctx.save();
+        if (chronosState.active) {
+            ctx.strokeStyle = "rgba(92, 232, 222, 0.45)";
+            ctx.lineWidth = 8;
+            ctx.strokeRect(4, 4, this.width - 8, this.height - 8);
+        }
+
+        const vig = ctx.createRadialGradient(
+            this.width * 0.5,
+            this.height * 0.48,
+            this.height * 0.38,
+            this.width * 0.5,
+            this.height * 0.5,
+            this.width * 0.72
+        );
+        vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+        vig.addColorStop(1, "rgba(14, 7, 3, 0.48)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, this.width, this.height);
+        ctx.restore();
+    }
+
+    _renderHUD(ctx, level, chronosState) {
+        ctx.save();
+        // Top-left Chamber Title Banner
+        ctx.fillStyle = "rgba(20, 12, 7, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect(16, 14, 290, 46, 10);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(231, 184, 107, 0.35)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#f7dfb5";
+        ctx.font = "600 14px Georgia, serif";
+        ctx.fillText(`Chamber ${level.roman}: ${level.name}`, 28, 34);
+
+        ctx.fillStyle = "#cfb48d";
+        ctx.font = "11px system-ui, sans-serif";
+        const collected = level.shards.filter((s) => s.collected).length;
+        ctx.fillText(`Time Shards: ${collected} / ${level.shards.length}`, 28, 51);
+
+        // Top-right Chronos Pulse Gauge
+        ctx.fillStyle = "rgba(20, 12, 7, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect(this.width - 230, 14, 214, 46, 10);
+        ctx.fill();
+        ctx.strokeStyle = chronosState.active ? "rgba(92, 232, 222, 0.7)" : "rgba(231, 184, 107, 0.35)";
+        ctx.stroke();
+
+        ctx.fillStyle = "#d9f8f5";
+        ctx.font = "600 11px system-ui, sans-serif";
+        const label = chronosState.active
+            ? "CHRONOS ACTIVE"
+            : chronosState.cooldown > 0
+                ? "RECHARGING..."
+                : "CHRONOS READY (SHIFT / F)";
+        ctx.fillText(label, this.width - 216, 31);
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.beginPath();
+        ctx.roundRect(this.width - 216, 40, 186, 8, 4);
+        ctx.fill();
+
+        const ratio = chronosState.active
+            ? chronosState.remaining / chronosState.duration
+            : chronosState.cooldown > 0
+                ? 1 - chronosState.cooldown / chronosState.maxCooldown
+                : 1;
+        ctx.fillStyle = chronosState.active ? "#5ce8de" : "#e7b86b";
+        ctx.beginPath();
+        ctx.roundRect(this.width - 216, 40, Math.max(0, 186 * ratio), 8, 4);
+        ctx.fill();
+
+        // Centered chamber hint pill beneath top HUD bar
+        ctx.font = "12px system-ui, sans-serif";
+        const hintWidth = Math.min(820, ctx.measureText(level.hint).width + 32);
+        ctx.fillStyle = "rgba(18, 10, 6, 0.64)";
+        ctx.beginPath();
+        ctx.roundRect((this.width - hintWidth) * 0.5, 68, hintWidth, 24, 12);
+        ctx.fill();
+        ctx.fillStyle = "#f2dec0";
+        ctx.textAlign = "center";
+        ctx.fillText(level.hint, this.width * 0.5, 84);
+        ctx.restore();
+    }
+
+    _renderTitleOverlay(ctx) {
+        ctx.save();
+        ctx.fillStyle = "rgba(16, 9, 5, 0.64)";
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        const cardW = 540;
+        const cardH = 290;
+        const x = (this.width - cardW) * 0.5;
+        const y = (this.height - cardH) * 0.5;
+
+        const panel = ctx.createLinearGradient(x, y, x, y + cardH);
+        panel.addColorStop(0, "rgba(56, 34, 20, 0.95)");
+        panel.addColorStop(1, "rgba(24, 14, 9, 0.96)");
+        ctx.fillStyle = panel;
+        ctx.beginPath();
+        ctx.roundRect(x, y, cardW, cardH, 18);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(231, 184, 107, 0.65)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#5ce8de";
+        ctx.font = "600 12px system-ui, sans-serif";
+        ctx.fillText("2D ILLUSTRATED PUZZLE PLATFORMER", this.width * 0.5, y + 48);
+
+        ctx.fillStyle = "#fce7bf";
+        ctx.font = "bold 40px Georgia, serif";
+        ctx.fillText("OBELISK", this.width * 0.5, y + 98);
+
+        ctx.fillStyle = "#e7b86b";
+        ctx.font = "italic 22px Georgia, serif";
+        ctx.fillText("Sands of Time", this.width * 0.5, y + 128);
+
+        ctx.fillStyle = "#d9c2a3";
+        ctx.font = "14px system-ui, sans-serif";
+        ctx.fillText("Traverse five sunlit temple chambers, bend time with Chronos Pulse,", this.width * 0.5, y + 172);
+        ctx.fillText("and awaken the ancient Obelisk.", this.width * 0.5, y + 194);
+
+        const pulse = 0.85 + 0.15 * Math.sin(this.time * 4);
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = "#5ce8de";
+        ctx.font = "bold 16px system-ui, sans-serif";
+        ctx.fillText("Press SPACE or ENTER to Begin Expedition", this.width * 0.5, y + 246);
+        ctx.restore();
+    }
+
+    _renderModalOverlay(ctx, title, subtitle, lines) {
+        ctx.save();
+        ctx.fillStyle = "rgba(14, 8, 4, 0.66)";
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        const cardW = 460;
+        const cardH = 210;
+        const x = (this.width - cardW) * 0.5;
+        const y = (this.height - cardH) * 0.5;
+
+        const panel = ctx.createLinearGradient(x, y, x, y + cardH);
+        panel.addColorStop(0, "rgba(56, 34, 20, 0.95)");
+        panel.addColorStop(1, "rgba(24, 14, 9, 0.96)");
+        ctx.fillStyle = panel;
+        ctx.beginPath();
+        ctx.roundRect(x, y, cardW, cardH, 16);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(231, 184, 107, 0.6)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fce7bf";
+        ctx.font = "bold 28px Georgia, serif";
+        ctx.fillText(title, this.width * 0.5, y + 60);
+
+        ctx.fillStyle = "#d9c2a3";
+        ctx.font = "14px system-ui, sans-serif";
+        ctx.fillText(subtitle, this.width * 0.5, y + 94);
+
+        ctx.fillStyle = "#7cfcf4";
+        ctx.font = "600 14px system-ui, sans-serif";
+        lines.forEach((line, idx) => {
+            ctx.fillText(line, this.width * 0.5, y + 140 + idx * 24);
+        });
+        ctx.restore();
+    }
+}
+
+window.ParticleSystem = ParticleSystem;
+window.IllustratedRenderer = IllustratedRenderer;

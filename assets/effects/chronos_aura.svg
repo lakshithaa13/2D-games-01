@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <radialGradient id="chronosOrb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#c9ffff" stop-opacity="0.9"/>
+      <stop offset="35%" stop-color="#45e0d8" stop-opacity="0.5"/>
+      <stop offset="70%" stop-color="#f2bd5c" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#f2bd5c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="80" cy="80" r="76" fill="url(#chronosOrb)"/>
+  <circle cx="80" cy="80" r="54" fill="none" stroke="#98fff9" stroke-width="1.5" stroke-dasharray="6 8" opacity="0.75"/>
+  <circle cx="80" cy="80" r="38" fill="none" stroke="#ffd885" stroke-width="1.2" opacity="0.65"/>
+</svg>

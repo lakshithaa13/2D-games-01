@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 180" width="140" height="180">
+  <defs>
+    <linearGradient id="sandCloth" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7e7c8"/>
+      <stop offset="55%" stop-color="#dec192"/>
+      <stop offset="100%" stop-color="#b49263"/>
+    </linearGradient>
+    <linearGradient id="headWrap" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5dfb6"/>
+      <stop offset="60%" stop-color="#d2aa74"/>
+      <stop offset="100%" stop-color="#9e7445"/>
+    </linearGradient>
+    <linearGradient id="terracottaSash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cb6242"/>
+      <stop offset="100%" stop-color="#7c2b1d"/>
+    </linearGradient>
+    <linearGradient id="leatherGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b532f"/>
+      <stop offset="55%" stop-color="#61361c"/>
+      <stop offset="100%" stop-color="#3c1f0e"/>
+    </linearGradient>
+    <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0b5"/>
+      <stop offset="50%" stop-color="#d79b3a"/>
+      <stop offset="100%" stop-color="#7c4e15"/>
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#efc199"/>
+      <stop offset="100%" stop-color="#be8259"/>
+    </linearGradient>
+    <radialGradient id="astrolabeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#baffff" stop-opacity="1"/>
+      <stop offset="45%" stop-color="#48dfd8" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#48dfd8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Ground Contact Shadow -->
+  <ellipse cx="70" cy="168" rx="30" ry="6.5" fill="#1b0e07" opacity="0.4"/>
+
+  <!-- Small Exploration Backpack & Rolled Bedroll -->
+  <g>
+    <!-- Rolled desert canvas bedroll -->
+    <rect x="28" y="64" width="22" height="10" rx="5" fill="#caa472" stroke="#533219" stroke-width="1.6"/>
+    <!-- Leather backpack body -->
+    <rect x="30" y="72" width="22" height="32" rx="6" fill="url(#leatherGrad)" stroke="#2e170a" stroke-width="1.8"/>
+    <path d="M30 82 L52 82" stroke="#3b1e0d" stroke-width="2"/>
+    <rect x="38" y="80" width="6" height="6" rx="1.5" fill="url(#brassGrad)"/>
+    <!-- Coiled exploration rope -->
+    <ellipse cx="38" cy="103" rx="6" ry="3.5" fill="none" stroke="#d8b989" stroke-width="2.5"/>
+  </g>
+
+  <!-- Flowing Desert Scarf Tail -->
+  <path d="M52 58 C34 74 26 98 22 122 C33 122 44 115 54 104 Z" fill="url(#terracottaSash)" stroke="#4c1911" stroke-width="1.4"/>
+
+  <!-- Back Leg & Leather Boot -->
+  <path d="M58 118 L52 152 L63 153 L68 118 Z" fill="#b49263" stroke="#4c331d" stroke-width="1.4"/>
+  <path d="M48 148 C50 143 65 144 66 158 L46 159 Z" fill="url(#leatherGrad)" stroke="#2a1509" stroke-width="1.5"/>
+
+  <!-- Front Leg & Leather Boot -->
+  <path d="M74 118 L80 152 L91 151 L85 118 Z" fill="#d9ba8b" stroke="#4c331d" stroke-width="1.4"/>
+  <path d="M77 148 C79 143 96 145 97 159 L75 159 Z" fill="url(#leatherGrad)" stroke="#2a1509" stroke-width="1.5"/>
+
+  <!-- Sand-Colored Adventure Tunic -->
+  <path d="M50 62 C50 56 90 56 90 62 L94 122 C78 128 62 128 46 122 Z" fill="url(#sandCloth)" stroke="#5c3e24" stroke-width="1.8"/>
+  <!-- Woven fabric fold lines -->
+  <path d="M62 72 L60 116 M78 72 L81 116" stroke="#b38d5b" stroke-width="1.4" opacity="0.55"/>
+
+  <!-- Brown Leather Belt, Brass Buckle & Hip Pouch -->
+  <path d="M47 98 Q70 106 93 98 L94 108 Q70 116 46 108 Z" fill="url(#leatherGrad)" stroke="#2a1509" stroke-width="1.5"/>
+  <rect x="64" y="100" width="12" height="10" rx="2" fill="url(#brassGrad)" stroke="#4d2e0b" stroke-width="1.2"/>
+  <rect x="44" y="104" width="12" height="14" rx="3" fill="url(#leatherGrad)" stroke="#2a1509" stroke-width="1.4"/>
+
+  <!-- Cross-Body Leather Satchel Strap -->
+  <path d="M54 60 L87 102" stroke="url(#leatherGrad)" stroke-width="5.5" stroke-linecap="round"/>
+  <circle cx="70" cy="81" r="3.8" fill="url(#brassGrad)"/>
+
+  <!-- Head & Desert Keffiyeh Head Covering -->
+  <circle cx="71" cy="40" r="15" fill="url(#skinGrad)"/>
+  <path d="M52 40 C50 20 64 14 78 16 C88 18 92 30 88 40 C83 30 70 28 57 33 Z" fill="url(#headWrap)" stroke="#5c3e24" stroke-width="1.6"/>
+  <!-- Woven Aghal Headband -->
+  <path d="M54 27 Q72 22 88 28" fill="none" stroke="#4a2815" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M55 27 Q72 22 87 28" fill="none" stroke="#e4b358" stroke-width="1.3" stroke-dasharray="5 5"/>
+  <!-- Neck Scarf Wrap -->
+  <path d="M52 50 Q71 60 89 50 C90 58 80 65 69 64 C57 63 51 58 52 50 Z" fill="url(#terracottaSash)" stroke="#4c1911" stroke-width="1.4"/>
+  <!-- Face Detail -->
+  <ellipse cx="78" cy="40" rx="2.5" ry="3.2" fill="#231610"/>
+  <circle cx="78.8" cy="39" r="0.9" fill="#ffffff"/>
+
+  <!-- Front Arm with Leather Bracer Holding Ancient Chronos Astrolabe -->
+  <path d="M84 68 L98 86" stroke="url(#sandCloth)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M91 77 L99 87" stroke="url(#leatherGrad)" stroke-width="8.5" stroke-linecap="round"/>
+  <circle cx="105" cy="94" r="18" fill="url(#astrolabeGlow)"/>
+  <circle cx="105" cy="94" r="7.5" fill="none" stroke="url(#brassGrad)" stroke-width="2.4"/>
+  <circle cx="105" cy="94" r="3.4" fill="#b8ffff"/>
+</svg>

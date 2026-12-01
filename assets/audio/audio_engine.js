@@ -1,0 +1,99 @@
+/**
+ * Procedural Web Audio Synthesizer for "Obelisk: Sands of Time"
+ * Generates atmospheric foley & musical chimes with zero external file failures.
+ */
+class AudioEngine {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.masterGain = null;
+    }
+
+    init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.28;
+        this.masterGain.connect(this.ctx.destination);
+    }
+
+    unlock() {
+        this.init();
+        if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.28, this.ctx.currentTime, 0.03);
+        }
+        return this.muted;
+    }
+
+    playTone({ freq = 440, endFreq = null, type = "sine", duration = 0.18, volume = 0.35, attack = 0.01 }) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx || !this.masterGain) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + attack);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+    }
+
+    playJump() {
+        this.playTone({ freq: 240, endFreq: 490, type: "triangle", duration: 0.14, volume: 0.26 });
+    }
+
+    playLand() {
+        this.playTone({ freq: 130, endFreq: 55, type: "sine", duration: 0.1, volume: 0.22 });
+    }
+
+    playShard() {
+        this.playTone({ freq: 587.33, endFreq: 880, type: "sine", duration: 0.24, volume: 0.3 });
+        setTimeout(() => this.playTone({ freq: 1174.66, endFreq: 1318.5, type: "triangle", duration: 0.26, volume: 0.2 }), 65);
+    }
+
+    playSwitch() {
+        this.playTone({ freq: 190, endFreq: 120, type: "sawtooth", duration: 0.14, volume: 0.14 });
+        this.playTone({ freq: 440, endFreq: 554.37, type: "sine", duration: 0.22, volume: 0.22 });
+    }
+
+    playChronosPulse() {
+        this.playTone({ freq: 329.63, endFreq: 659.25, type: "sine", duration: 0.45, volume: 0.28, attack: 0.03 });
+        this.playTone({ freq: 493.88, endFreq: 246.94, type: "triangle", duration: 0.5, volume: 0.2, attack: 0.04 });
+    }
+
+    playObeliskAwaken() {
+        const notes = [392.0, 493.88, 587.33, 783.99];
+        notes.forEach((n, idx) => {
+            setTimeout(() => {
+                this.playTone({ freq: n, endFreq: n * 1.01, type: "sine", duration: 0.55, volume: 0.24, attack: 0.02 });
+            }, idx * 85);
+        });
+    }
+
+    playHazard() {
+        this.playTone({ freq: 180, endFreq: 65, type: "sawtooth", duration: 0.28, volume: 0.25 });
+    }
+}
+
+window.AudioEngine = AudioEngine;

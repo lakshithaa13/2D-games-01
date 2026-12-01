@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 320" width="120" height="320">
+  <defs>
+    <linearGradient id="pillarBody" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f0c88c"/>
+      <stop offset="28%" stop-color="#d8a363"/>
+      <stop offset="72%" stop-color="#a8733f"/>
+      <stop offset="100%" stop-color="#6e4422"/>
+    </linearGradient>
+    <linearGradient id="capGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f7d7a1"/>
+      <stop offset="60%" stop-color="#c38b4f"/>
+      <stop offset="100%" stop-color="#7c4e28"/>
+    </linearGradient>
+    <linearGradient id="goldBand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fff0b5"/>
+      <stop offset="50%" stop-color="#d69c3a"/>
+      <stop offset="100%" stop-color="#875817"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base Plinth -->
+  <path d="M8 292 L112 292 L116 318 L4 318 Z" fill="url(#capGrad)"/>
+  <rect x="14" y="276" width="92" height="16" rx="3" fill="url(#pillarBody)"/>
+
+  <!-- Main Fluted Sandstone Shaft -->
+  <rect x="22" y="44" width="76" height="232" fill="url(#pillarBody)"/>
+  <line x1="38" y1="54" x2="38" y2="266" stroke="#7d4f29" stroke-width="2" opacity="0.35"/>
+  <line x1="60" y1="54" x2="60" y2="266" stroke="#7d4f29" stroke-width="2" opacity="0.35"/>
+  <line x1="82" y1="54" x2="82" y2="266" stroke="#7d4f29" stroke-width="2" opacity="0.35"/>
+
+  <!-- Carved Relief Band -->
+  <rect x="20" y="138" width="80" height="24" fill="#8b5a30" opacity="0.55"/>
+  <rect x="20" y="136" width="80" height="4" fill="url(#goldBand)"/>
+  <rect x="20" y="160" width="80" height="4" fill="url(#goldBand)"/>
+  <polygon points="60,141 68,150 60,159 52,150" fill="#4ad8d0" opacity="0.85"/>
+
+  <!-- Weathered Stone Crack -->
+  <path d="M24 96 L42 106 L36 118 L52 126" stroke="#5a361a" stroke-width="1.6" fill="none" opacity="0.45"/>
+
+  <!-- Lotus Capital -->
+  <path d="M8 14 L112 14 L100 44 L20 44 Z" fill="url(#capGrad)"/>
+  <rect x="4" y="4" width="112" height="12" rx="3" fill="url(#capGrad)"/>
+  <rect x="16" y="40" width="88" height="5" fill="url(#goldBand)"/>
+</svg>
