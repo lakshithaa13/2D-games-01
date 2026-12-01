@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,12 +11,14 @@
     <script defer src="src/input.js"></script>
     <script defer src="src/collision.js"></script>
     <script defer src="src/character_animator.js"></script>
+    <script defer src="src/player_controller.js"></script>
     <script defer src="src/entities.js"></script>
     <script defer src="src/levels.js"></script>
     <script defer src="src/environment.js"></script>
     <script defer src="src/renderer.js"></script>
     <script defer src="game.js"></script>
 </head>
+
 <body>
     <div class="temple-backdrop">
         <header class="top-bar">
@@ -36,7 +39,8 @@
 
         <main class="stage-shell">
             <div class="canvas-frame">
-                <canvas id="gameCanvas" width="960" height="540" aria-label="Obelisk: Sands of Time Game Canvas"></canvas>
+                <canvas id="gameCanvas" width="960" height="540"
+                    aria-label="Obelisk: Sands of Time Game Canvas"></canvas>
             </div>
         </main>
 
@@ -46,8 +50,9 @@
             <div class="key-group"><kbd>E</kbd> <span>Pull Lever</span></div>
             <div class="key-group"><kbd>Shift</kbd> / <kbd>F</kbd> <span>Chronos Pulse</span></div>
             <div class="key-group"><kbd>R</kbd> <span>Reset Chamber</span></div>
-            <div class="key-group"><kbd>P</kbd> <span>Pause</span></div>
+            <div class="key-group"><kbd>Esc</kbd> / <kbd>P</kbd> <span>Pause</span></div>
         </footer>
     </div>
 </body>
+
 </html>

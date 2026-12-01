@@ -4,7 +4,7 @@
  */
 
 class Player {
-    constructor(x, y) {
+    constructor(x, y, movementConfig = {}) {
         this.spawnX = x;
         this.spawnY = y;
         this.x = x;
@@ -18,116 +18,15 @@ class Player {
         this.wasOnGround = false;
         this.groundPlatform = null;
 
-        this.coyoteTimer = 0;
-        this.jumpBufferTimer = 0;
-
         this.animTime = 0;
         this.pushing = false;
         this.animController = new window.CharacterAnimationController();
+        this.controller = new window.PlayerController(this, movementConfig);
         this.scarfPoints = Array.from({ length: 6 }, () => ({ x: x + 14, y: y + 16 }));
     }
 
     update(dt, input, solids, bounds, audio, particles) {
-        const moveSpeed = 248;
-        const accel = this.onGround ? 1950 : 1300;
-        const friction = this.onGround ? 2250 : 520;
-        const gravity = 1460;
-        const maxFall = 780;
-        const jumpVelocity = -565;
-
-        this.wasOnGround = this.onGround;
-
-        // Carry player smoothly if standing on a moving platform
-        if (this.onGround && this.groundPlatform && (this.groundPlatform.dx || this.groundPlatform.dy)) {
-            this.x += this.groundPlatform.dx;
-            this.y += this.groundPlatform.dy;
-        }
-
-        const left = input.isAnyDown(["ArrowLeft", "KeyA"]);
-        const right = input.isAnyDown(["ArrowRight", "KeyD"]);
-        const dir = (right ? 1 : 0) - (left ? 1 : 0);
-
-        if (dir !== 0) {
-            this.facing = dir;
-            this.vx += dir * accel * dt;
-            if (Math.abs(this.vx) > moveSpeed) {
-                this.vx = dir * moveSpeed;
-            }
-        } else {
-            const drop = friction * dt;
-            if (Math.abs(this.vx) <= drop) {
-                this.vx = 0;
-            } else {
-                this.vx -= Math.sign(this.vx) * drop;
-            }
-        }
-
-        if (this.onGround) {
-            this.coyoteTimer = 0.11;
-        } else {
-            this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
-        }
-
-        if (input.wasAnyPressed(["Space", "ArrowUp", "KeyW"])) {
-            this.jumpBufferTimer = 0.12;
-        } else {
-            this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
-        }
-
-        if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
-            this.vy = jumpVelocity;
-            this.onGround = false;
-            this.coyoteTimer = 0;
-            this.jumpBufferTimer = 0;
-            audio.playJump();
-            particles.emitSandBurst(this.x + this.w * 0.5, this.y + this.h, 7);
-        }
-
-        // Variable jump height for crisp control
-        if (!input.isAnyDown(["Space", "ArrowUp", "KeyW"]) && this.vy < -220) {
-            this.vy += gravity * 1.45 * dt;
-        }
-
-        this.vy = Math.min(maxFall, this.vy + gravity * dt);
-
-        // X Axis
-        this.x += this.vx * dt;
-        CollisionSystem.resolveHorizontal(this, solids);
-
-        // Y Axis
-        const prevBottom = this.y + this.h;
-        this.y += this.vy * dt;
-        CollisionSystem.resolveVertical(this, solids, prevBottom);
-
-        if (!this.wasOnGround && this.onGround) {
-            this.animController.triggerLand();
-            audio.playLand();
-            particles.emitSandBurst(this.x + this.w * 0.5, this.y + this.h, 6);
-        }
-
-        this.animTime += dt * (Math.abs(this.vx) > 20 ? 1.6 : 1);
-        this.animController.update(dt, {
-            vx: this.vx,
-            vy: this.vy,
-            onGround: this.onGround,
-            pushing: this.pushing
-        });
-
-        // Update trailing scarf physics
-        const anchorX = this.x + this.w * 0.5 - this.facing * 4;
-        const anchorY = this.y + 15;
-        this.scarfPoints[0].x = anchorX;
-        this.scarfPoints[0].y = anchorY;
-        for (let i = 1; i < this.scarfPoints.length; i++) {
-            const prev = this.scarfPoints[i - 1];
-            const curr = this.scarfPoints[i];
-            const targetX = prev.x - this.facing * 5.5;
-            const targetY = prev.y + 1.4 + Math.sin(this.animTime * 6 + i) * 1.1;
-            curr.x += (targetX - curr.x) * Math.min(1, dt * 16);
-            curr.y += (targetY - curr.y) * Math.min(1, dt * 16);
-        }
-
-        return CollisionSystem.clampToBounds(this, bounds.width, bounds.height);
+        return this.controller.update(dt, input, solids, bounds, audio, particles);
     }
 }
 

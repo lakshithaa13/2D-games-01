@@ -116,13 +116,15 @@ class CharacterAnimationController {
     _resolveLocomotionState(motion) {
         if (!motion) return CHARACTER_ANIMS.IDLE;
         if (!motion.onGround) {
-            return motion.vy < 0 ? CHARACTER_ANIMS.JUMP : CHARACTER_ANIMS.FALL;
+            return motion.vy > 15 ? CHARACTER_ANIMS.FALL : CHARACTER_ANIMS.JUMP;
         }
         const speed = Math.abs(motion.vx);
-        if (speed > 165 && !motion.pushing) {
+        const walkMin = motion.walkThreshold ?? 16;
+        const runMin = motion.runThreshold ?? 165;
+        if (speed > runMin && !motion.pushing) {
             return CHARACTER_ANIMS.RUN;
         }
-        if (speed > 18) {
+        if (speed > walkMin) {
             return CHARACTER_ANIMS.WALK;
         }
         return CHARACTER_ANIMS.IDLE;
