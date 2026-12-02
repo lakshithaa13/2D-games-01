@@ -89,7 +89,7 @@ class CollisionSystem {
             if (!CollisionSystem.intersects(entity, solid)) continue;
 
             if (solid.oneWay) {
-                const carryTol = Math.max(0, solid.dy || 0);
+                const carryTol = Math.abs(solid.dy || 0);
                 if (entity.vy >= 0 && prevBottom <= solid.y + 8 + carryTol) {
                     entity.y = solid.y - entity.h;
                     entity.vy = 0;

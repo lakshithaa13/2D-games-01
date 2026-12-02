@@ -13,10 +13,20 @@
 class PlatformRenderer {
     constructor(sandstonePattern) {
         this.sandstonePattern = sandstonePattern;
+        this._cachedPatternCtx = null;
+        this._cachedPattern = null;
+    }
+
+    _getSandstonePattern(ctx) {
+        if (this._cachedPatternCtx !== ctx || !this._cachedPattern) {
+            this._cachedPatternCtx = ctx;
+            this._cachedPattern = ctx.createPattern(this.sandstonePattern, "repeat");
+        }
+        return this._cachedPattern;
     }
 
     renderStaticPlatforms(ctx, platforms) {
-        const pattern = ctx.createPattern(this.sandstonePattern, "repeat");
+        const pattern = this._getSandstonePattern(ctx);
         for (const plat of platforms) {
             switch (plat.kind) {
                 case "narrow":
@@ -34,7 +44,7 @@ class PlatformRenderer {
     }
 
     renderUnstablePlatforms(ctx, unstablePlatforms) {
-        const pattern = ctx.createPattern(this.sandstonePattern, "repeat");
+        const pattern = this._getSandstonePattern(ctx);
         for (const plat of unstablePlatforms) {
             // Render falling stone debris particles even while collapsed
             this._renderFallingStoneDebris(ctx, plat.fallingStones || []);
