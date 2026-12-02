@@ -408,49 +408,88 @@ class LevelManager {
                 roman: "II",
                 name: "The Spinning Chambers",
                 difficulty: "Medium",
-                hint: "Cross the brass ferry, activate the counterweight lever (E), and climb to the Exit Archway.",
+                hint: "Freeze each gear at the right timing, activate Mechanisms I & II in sequence, and open the final passage.",
                 movement: { preset: "standard", airAcceleration: 1180 },
                 palette: { skyTop: "#2f1b15", skyMid: "#784225", skyLow: "#d29a57", beamColor: "rgba(255, 206, 130, 0.13)" },
-                spawn: { x: 52, y: 444 },
-                obelisk: { x: 814, y: 146 },
-                exit: { x: 892, y: 176 },
+                spawn: { x: 42, y: 446 },
+                obelisk: { x: 850, y: 292 },
+                exit: { x: 910, y: 322 },
                 checkpoints: [
-                    { id: "l2_cp1", x: 760, y: 448 }
+                    { id: "l2_cp1", x: 506, y: 352 }
                 ],
                 platforms: [
-                    { x: 0, y: 492, w: 320, h: 48, style: "floor", kind: "permanent" },
-                    { x: 610, y: 492, w: 350, h: 48, style: "floor", kind: "permanent" },
-                    { x: 185, y: 426, w: 84, h: 18, oneWay: true, kind: "narrow" },
-                    { x: 35, y: 376, w: 150, h: 20, oneWay: true, kind: "elevated" },
-                    { x: 220, y: 302, w: 130, h: 20, oneWay: true, kind: "elevated" },
-                    { x: 755, y: 250, w: 195, h: 22, kind: "permanent" }
+                    { x: 0, y: 492, w: 220, h: 48, style: "floor", kind: "permanent" },
+                    { x: 16, y: 434, w: 76, h: 18, oneWay: true, kind: "narrow" },
+                    { x: 100, y: 396, w: 120, h: 20, oneWay: false, kind: "elevated" },
+                    { x: 24, y: 306, w: 104, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 425, y: 396, w: 130, h: 144, style: "floor", kind: "permanent" },
+                    { x: 730, y: 396, w: 230, h: 144, style: "floor", kind: "permanent" }
                 ],
                 unstablePlatforms: [
-                    { x: 416, y: 334, w: 68, h: 16, oneWay: true }
+                    { x: 292, y: 300, w: 66, h: 16, oneWay: true }
                 ],
                 movingPlatforms: [
-                    { x: 335, y: 470, w: 96, h: 18, endX: 498, endY: 470, speed: 84, chronosFreeze: true, kind: "moving" },
-                    { x: 636, y: 432, w: 94, h: 18, endX: 636, endY: 258, speed: 86, requiresChannel: "liftA", chronosFreeze: true, kind: "gear_controlled" }
+                    {
+                        x: 242,
+                        y: 396,
+                        w: 90,
+                        h: 18,
+                        endX: 318,
+                        endY: 396,
+                        speed: 165,
+                        chronosFreeze: true,
+                        freezeToChannel: "gear2A",
+                        freezeInPlace: true,
+                        kind: "gear_controlled"
+                    },
+                    {
+                        x: 596,
+                        y: 236,
+                        w: 92,
+                        h: 18,
+                        endX: 596,
+                        endY: 448,
+                        speed: 205,
+                        chronosFreeze: true,
+                        freezeToChannel: "gear2B",
+                        freezeInPlace: true,
+                        kind: "gear_controlled"
+                    }
                 ],
                 levers: [
-                    { x: 74, y: 340, channel: "liftA" }
+                    { x: 446, y: 360, channel: "mech1", label: "I" },
+                    { x: 752, y: 360, channel: "finalPassage2", requiresChannel: "mech1", label: "II" }
+                ],
+                sandGates: [
+                    { x: 806, y: 286, w: 22, h: 110, channel: "finalPassage2", chronosLock: true }
                 ],
                 shards: [
-                    { x: 454, y: 418 },
-                    { x: 274, y: 260 },
-                    { x: 774, y: 208 }
+                    { x: 152, y: 354 },
+                    { x: 632, y: 344 },
+                    { x: 830, y: 354 }
                 ],
                 hazards: [
-                    { x: 320, y: 516, w: 290, h: 24, kind: "sandpit" }
+                    { x: 220, y: 516, w: 205, h: 24, kind: "sandpit" },
+                    { x: 555, y: 516, w: 175, h: 24, kind: "sandpit" }
                 ],
                 gears: [
-                    { x: 683, y: 235, radius: 44, direction: "cw", speed: 1.05, requiresChannel: "liftA", chronosFreeze: true },
-                    { x: 740, y: 278, radius: 28, direction: "ccw", speed: 1.65, requiresChannel: "liftA", chronosFreeze: true },
-                    { x: 465, y: 500, radius: 38, direction: "ccw", speed: 1.15, chronosFreeze: true, interactive: true, freezeDuration: 4.5 }
+                    { x: 322, y: 422, radius: 44, direction: "cw", speed: 1.55, chronosFreeze: true, interactive: true, interactRadius: 125, freezeChannel: "gear2A", freezeDuration: 4.5 },
+                    { x: 642, y: 400, radius: 44, direction: "ccw", speed: 2.35, chronosFreeze: true, interactive: true, interactRadius: 130, freezeChannel: "gear2B", freezeDuration: 4.0 },
+                    { x: 842, y: 212, radius: 42, direction: "cw", speed: 1.1, requiresChannel: "mech1", chronosFreeze: true },
+                    { x: 898, y: 244, radius: 28, direction: "ccw", speed: 1.65, requiresChannel: "finalPassage2", chronosFreeze: true }
                 ],
                 pillars: [
-                    { x: 18, y: 170, h: 322 },
-                    { x: 924, y: 272, h: 220 }
+                    { x: 10, y: 150, h: 342 },
+                    { x: 932, y: 150, h: 246 }
+                ],
+                tutorials: [
+                    { when: "gear1", text: "Gear Puzzle I: Press  E  near the first gear to freeze the stone bridge across the gap" },
+                    { when: "cross1", text: "Bridge frozen! Cross to the central sanctuary" },
+                    { when: "mech1", text: "Pull Mechanism I (E) first, then time  E  to freeze the faster second gear" },
+                    { when: "gear2", text: "Freeze the faster second gear (E) when its stone bridge aligns with the ledges" },
+                    { when: "mech2", text: "Pull Mechanism II (E) to unseal the Final Passage" },
+                    { when: "obelisk", text: "Collect the final Time Shard to awaken the Obelisk" },
+                    { when: "exit", text: "Obelisk awakened! Enter the Exit Archway to unlock Level 3" }
                 ],
                 environment: {
                     sun: { x: 480, y: 115, r: 42 },
@@ -472,41 +511,41 @@ class LevelManager {
                         }
                     ],
                     templeWalls: [
-                        { x: 40, y: 195, w: 280, h: 297, archCount: 2, topColor: "#84502b", bottomColor: "#432412" },
-                        { x: 625, y: 175, w: 295, h: 317, archCount: 2, topColor: "#7e4b28", bottomColor: "#3e2010" }
+                        { x: 38, y: 195, w: 175, h: 297, archCount: 1, topColor: "#84502b", bottomColor: "#432412" },
+                        { x: 734, y: 175, w: 204, h: 221, archCount: 2, topColor: "#7e4b28", bottomColor: "#3e2010" }
                     ],
                     monoliths: [
-                        { x: 628, y: 265, w: 58, h: 227, taper: 0.84, runeColor: "rgba(247, 198, 114, 0.45)" }
+                        { x: 460, y: 185, w: 60, h: 211, taper: 0.8, runeColor: "rgba(247, 198, 114, 0.45)" }
                     ],
                     staircases: [
-                        { x: 180, y: 426, w: 84, h: 66, steps: 6, dir: "right" },
-                        { x: 742, y: 420, w: 96, h: 72, steps: 6, dir: "left" }
+                        { x: 96, y: 432, w: 84, h: 60, steps: 5, dir: "right" }
                     ],
                     brokenStructures: [
-                        { x: 256, y: 468, w: 52, h: 24, angle: 0.04 },
-                        { x: 646, y: 146, w: 72, h: 28, angle: -0.04 }
+                        { x: 162, y: 468, w: 50, h: 24, angle: 0.04 },
+                        { x: 742, y: 150, w: 58, h: 25, angle: -0.04 }
                     ],
                     mechanicals: [
-                        { kind: "astrolabe", x: 683, y: 235, r: 62 },
-                        { kind: "chain", x: 646, y: 185, h: 250 },
-                        { kind: "chain", x: 720, y: 185, h: 250 },
-                        { kind: "conduit", x: 112, y: 392, w: 24, h: 100 }
+                        { kind: "astrolabe", x: 642, y: 400, r: 58 },
+                        { kind: "chain", x: 642, y: 185, h: 215 },
+                        { kind: "chain", x: 842, y: 175, h: 120 },
+                        { kind: "conduit", x: 462, y: 382, w: 280, h: 14 }
                     ],
                     inscriptions: [
-                        { kind: "frieze", x: 660, y: 194, count: 8, glow: false },
-                        { kind: "sundial", x: 182, y: 245, r: 38, glow: true }
+                        { kind: "frieze", x: 748, y: 192, count: 6, glow: true },
+                        { kind: "sundial", x: 125, y: 242, r: 36, glow: true }
                     ],
                     midPillars: [
-                        { x: 280, y: 240, w: 30, h: 252, broken: true },
-                        { x: 760, y: 272, w: 30, h: 220, broken: false }
+                        { x: 192, y: 225, w: 28, h: 267, broken: true },
+                        { x: 730, y: 170, w: 28, h: 226, broken: false }
                     ],
                     sandDrifts: [
                         { x: 0, y: 494, w: 96, h: 18 },
-                        { x: 830, y: 494, w: 130, h: 20 }
+                        { x: 432, y: 398, w: 96, h: 12 },
+                        { x: 840, y: 398, w: 115, h: 14 }
                     ],
                     foregroundRocks: [
                         { x: 4, y: 472, w: 42, h: 22 },
-                        { x: 910, y: 466, w: 50, h: 28 }
+                        { x: 912, y: 374, w: 44, h: 24 }
                     ]
                 }
             },

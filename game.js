@@ -343,7 +343,7 @@ class Game {
             }
         }
         for (const lever of lvl.levers) {
-            const pulled = lever.update(dt, lvl.player, this.input, this.audio);
+            const pulled = lever.update(dt, lvl.player, this.input, this.audio, this.channels);
             if (pulled) {
                 lvl.player.animController.triggerInteract();
             }

@@ -348,19 +348,30 @@ class IllustratedRenderer {
             ctx.fill();
             ctx.restore();
 
+            if (l.label) {
+                ctx.save();
+                ctx.fillStyle = l.active ? "#8ffcf4" : (l.locked ? "rgba(235, 180, 120, 0.5)" : "#f2cf88");
+                ctx.font = "bold 10px system-ui, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(l.label, cx, by + 11);
+                ctx.restore();
+            }
+
             if (l.nearPlayer) {
                 ctx.save();
-                ctx.fillStyle = "rgba(20, 12, 8, 0.85)";
+                const text = l.locked ? "Pull Mech I First" : (l.active ? "[E] Active" : "[E] Activate");
+                ctx.font = "bold 11px system-ui, sans-serif";
+                const pw = Math.max(28, ctx.measureText(text).width + 16);
+                ctx.fillStyle = "rgba(20, 12, 8, 0.9)";
                 ctx.beginPath();
-                ctx.roundRect(l.x + l.w * 0.5 - 12, l.y - 24, 24, 20, 5);
+                ctx.roundRect(cx - pw * 0.5, l.y - 26, pw, 22, 6);
                 ctx.fill();
-                ctx.strokeStyle = "#f0c678";
+                ctx.strokeStyle = l.locked ? "#e5894b" : "#f0c678";
                 ctx.lineWidth = 1.2;
                 ctx.stroke();
-                ctx.fillStyle = "#fff1cf";
-                ctx.font = "bold 12px system-ui, sans-serif";
+                ctx.fillStyle = l.locked ? "#ffd0a8" : "#fff1cf";
                 ctx.textAlign = "center";
-                ctx.fillText("E", l.x + l.w * 0.5, l.y - 10);
+                ctx.fillText(text, cx, l.y - 11);
                 ctx.restore();
             }
         }
@@ -785,7 +796,31 @@ class IllustratedRenderer {
     _resolveTutorialText(level) {
         if (!level.tutorials || !level.player) return level.hint;
         const px = level.player.x;
-        const anyGearLocked = (level.gearLocks || []).some((l) => l.active) || level.gears.some((g) => g.frozen);
+        const anyGearLocked = (level.gearLocks || []).some((l) => l.active) || level.gears.some((g) => g.frozen && g.freezeTimer > 0);
+
+        if (level.index === 1) {
+            const mech1Done = level.levers[0] && level.levers[0].active;
+            const mech2Done = level.levers[1] && level.levers[1].active;
+            const gear1Frozen = level.gears[0] && level.gears[0].frozen;
+            const gear2Frozen = level.gears[1] && level.gears[1].frozen;
+
+            let key = "gear1";
+            if (level.obelisk.awakened) {
+                key = "exit";
+            } else if (mech2Done) {
+                key = "obelisk";
+            } else if (px >= 710) {
+                key = "mech2";
+            } else if (mech1Done && gear2Frozen) {
+                key = "gear2";
+            } else if (px >= 420) {
+                key = mech1Done ? "gear2" : "mech1";
+            } else if (gear1Frozen) {
+                key = "cross1";
+            }
+            const entry = level.tutorials.find((t) => t.when === key);
+            return entry ? entry.text : level.hint;
+        }
 
         let key = "move";
         if (level.obelisk.awakened) {

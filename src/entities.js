@@ -136,24 +136,28 @@ class PressurePlate {
 }
 
 class Lever {
-    constructor({ x, y, channel }) {
+    constructor({ x, y, channel, requiresChannel = null, label = null }) {
         this.x = x;
         this.y = y;
         this.w = 32;
         this.h = 36;
         this.channel = channel;
+        this.requiresChannel = requiresChannel;
+        this.label = label;
         this.active = false;
+        this.locked = false;
         this.pullAnim = 0;
         this.nearPlayer = false;
     }
 
-    update(dt, player, input, audio) {
+    update(dt, player, input, audio, channels = null) {
         const zone = { x: this.x - 14, y: this.y - 10, w: this.w + 28, h: this.h + 16 };
         this.nearPlayer = CollisionSystem.intersects(player, zone);
+        this.locked = Boolean(this.requiresChannel && (!channels || !channels.has(this.requiresChannel)));
         let toggled = false;
-        if (this.nearPlayer && input.wasAnyPressed(["KeyE", "Enter"])) {
+        if (this.nearPlayer && !this.locked && input.wasAnyPressed(["KeyE", "Enter"])) {
             this.active = !this.active;
-            audio.playSwitch();
+            if (audio) audio.playSwitch();
             toggled = true;
         }
         const target = this.active ? 1 : 0;

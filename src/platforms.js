@@ -143,6 +143,7 @@ class MovingPlatform {
         this.frozen = false;
         this.powered = !requiresChannel;
         this.freezeToChannel = arguments[0].freezeToChannel || null;
+        this.freezeInPlace = Boolean(arguments[0].freezeInPlace);
         this.frozenY = arguments[0].frozenY ?? null;
         this.frozenX = arguments[0].frozenX ?? null;
     }
@@ -153,18 +154,20 @@ class MovingPlatform {
         this.dx = 0;
         this.dy = 0;
 
-        // Gear-freeze boarding platform: oscillates when spinning, locks safely in gap when frozen
+        // Gear-freeze boarding platform: freezes in place (timing puzzle) or locks to safe coordinates
         if (this.freezeToChannel) {
             const isLocked = chronosActive || channels.has(this.freezeToChannel);
             this.powered = isLocked;
             if (isLocked) {
                 this.frozen = true;
-                const targetX = this.frozenX !== null ? this.frozenX : this.startX;
-                const targetY = this.frozenY !== null ? this.frozenY : this.startY;
-                this.x += (targetX - this.x) * Math.min(1, dt * 12);
-                this.y += (targetY - this.y) * Math.min(1, dt * 12);
-                this.dx = this.x - prevX;
-                this.dy = this.y - prevY;
+                if (!this.freezeInPlace) {
+                    const targetX = this.frozenX !== null ? this.frozenX : this.startX;
+                    const targetY = this.frozenY !== null ? this.frozenY : this.startY;
+                    this.x += (targetX - this.x) * Math.min(1, dt * 12);
+                    this.y += (targetY - this.y) * Math.min(1, dt * 12);
+                    this.dx = this.x - prevX;
+                    this.dy = this.y - prevY;
+                }
                 return;
             }
         }
