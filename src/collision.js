@@ -140,10 +140,27 @@ class CollisionSystem {
         return !onGround && vy > 15;
     }
 
+    static intersectsCircle(rect, cx, cy, r) {
+        const nearestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+        const nearestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+        const dx = cx - nearestX;
+        const dy = cy - nearestY;
+        return dx * dx + dy * dy <= r * r;
+    }
+
     static detectHazard(entity, hazards) {
         for (const hazard of hazards) {
-            const insetX = hazard.kind === "blade" ? 5 : (hazard.kind === "spikes" ? 5 : 4);
-            const insetY = hazard.kind === "blade" ? 5 : (hazard.kind === "spikes" ? 3 : 4);
+            if (hazard.kind === "blade") {
+                const cx = hazard.x + hazard.w * 0.5;
+                const cy = hazard.y + hazard.h * 0.5;
+                const r = Math.max(4, Math.min(hazard.w, hazard.h) * 0.42);
+                if (CollisionSystem.intersectsCircle(entity, cx, cy, r)) {
+                    return hazard;
+                }
+                continue;
+            }
+            const insetX = hazard.kind === "spikes" ? 5 : 4;
+            const insetY = hazard.kind === "spikes" ? 3 : 4;
             if (CollisionSystem.intersectsInset(entity, hazard, insetX, insetY)) {
                 return hazard;
             }

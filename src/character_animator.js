@@ -149,12 +149,13 @@ class CharacterAnimationController {
         };
 
         const airLean = !motion ? 0 : Math.max(-0.18, Math.min(0.18, (motion.vx / 280) * 0.16));
+        const windLean = !motion || !motion.windForce ? 0 : Math.max(-0.1, Math.min(0.1, (motion.windForce / 240) * 0.08));
 
         switch (state) {
             case CHARACTER_ANIMS.IDLE: {
                 const breathe = Math.sin(t * 2.6);
                 base.torsoBob = breathe * -1.1;
-                base.torsoTilt = breathe * 0.018;
+                base.torsoTilt = breathe * 0.018 + windLean;
                 base.frontArmAngle = 0.22 + breathe * 0.04;
                 base.backArmAngle = -0.15 - breathe * 0.03;
                 return base;
@@ -164,7 +165,7 @@ class CharacterAnimationController {
                 const phase = t * 7.8;
                 const stride = Math.sin(phase);
                 const lift = Math.abs(Math.cos(phase));
-                base.torsoTilt = motion && motion.pushing ? 0.22 : 0.08;
+                base.torsoTilt = (motion && motion.pushing ? 0.22 : 0.08) + windLean * 0.6;
                 base.torsoBob = -lift * 1.8;
                 base.frontLegAngle = stride * 0.48;
                 base.backLegAngle = -stride * 0.48;
@@ -178,7 +179,7 @@ class CharacterAnimationController {
             case CHARACTER_ANIMS.RUN: {
                 const phase = t * 12.2;
                 const stride = Math.sin(phase);
-                base.torsoTilt = 0.2;
+                base.torsoTilt = 0.2 + windLean * 0.5;
                 base.headTilt = -0.08;
                 base.torsoBob = -Math.abs(Math.sin(phase)) * 3.2;
                 base.frontLegAngle = stride * 0.78;

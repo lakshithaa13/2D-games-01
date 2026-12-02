@@ -514,13 +514,15 @@ class SandSentinel {
         this.chronosFreeze = chronosFreeze;
         this.aggroRange = aggroRange;
         this.kind = kind;
-        this.aiState = "patrol"; // patrol | chase | paused
+        this.aiState = "patrol"; // patrol | windup | chase | paused
         this.turnPauseTimer = 0;
+        this.windupTimer = 0;
+        this.wasAlerted = false;
         this.frozen = false;
         this.animPhase = Math.random() * Math.PI * 2;
     }
 
-    update(dt, chronosActive = false, player = null) {
+    update(dt, chronosActive = false, player = null, audio = null) {
         if (this.chronosFreeze && chronosActive) {
             this.frozen = true;
             return;
@@ -528,15 +530,15 @@ class SandSentinel {
         this.frozen = false;
 
         // Detect player within horizontal sight & matching tier height
-        let chasing = false;
+        let seesPlayer = false;
         if (player) {
             const eCx = this.x + this.w * 0.5;
             const pCx = player.x + player.w * 0.5;
             const dx = pCx - eCx;
             const dy = Math.abs((player.y + player.h * 0.5) - (this.y + this.h * 0.5));
             const playerInZone = pCx >= this.patrolMinX - 24 && pCx <= this.patrolMaxX + 24;
-            if (Math.abs(dx) <= this.aggroRange && dy <= 56 && playerInZone) {
-                chasing = true;
+            if (Math.abs(dx) <= this.aggroRange && dy <= 58 && playerInZone) {
+                seesPlayer = true;
                 if (Math.abs(dx) > 6) {
                     this.direction = dx > 0 ? 1 : -1;
                 }
@@ -544,13 +546,29 @@ class SandSentinel {
             }
         }
 
-        if (this.turnPauseTimer > 0) {
+        if (seesPlayer && !this.wasAlerted) {
+            this.wasAlerted = true;
+            this.windupTimer = 0.16;
+            if (audio && typeof audio.playEnemyAlert === "function") {
+                audio.playEnemyAlert();
+            }
+        } else if (!seesPlayer) {
+            this.wasAlerted = false;
+            this.windupTimer = 0;
+        }
+
+        if (this.windupTimer > 0) {
+            this.windupTimer = Math.max(0, this.windupTimer - dt);
+            this.aiState = "windup";
+            this.animPhase += dt * 14;
+        } else if (this.turnPauseTimer > 0) {
             this.turnPauseTimer = Math.max(0, this.turnPauseTimer - dt);
             this.aiState = "paused";
             this.animPhase += dt * 3;
         } else {
+            const chasing = seesPlayer;
             this.aiState = chasing ? "chase" : "patrol";
-            const moveSpeed = chasing ? this.speed * 1.42 : this.speed;
+            const moveSpeed = chasing ? this.speed * 1.45 : this.speed;
             this.animPhase += dt * (chasing ? 12 : (this.hover ? 5.5 : 8.5));
             this.x += moveSpeed * this.direction * dt;
 
@@ -576,6 +594,49 @@ class SandSentinel {
     }
 }
 
+class WindVent {
+    constructor({ x, y, w = 44, h = 110, liftAccel = 2050, maxLiftVy = -285, requiresChannel = null }) {
+        this.x = x;
+        this.y = y;
+        this.w = w;
+        this.h = h;
+        this.liftAccel = liftAccel;
+        this.maxLiftVy = maxLiftVy;
+        this.requiresChannel = requiresChannel;
+        this.active = !requiresChannel;
+        this.phase = Math.random() * Math.PI * 2;
+        this._emitCooldown = 0;
+    }
+
+    update(dt, player, channels = null, chronosActive = false, particles = null) {
+        this.active = !this.requiresChannel || Boolean(channels && channels.has(this.requiresChannel));
+        if (!this.active) return false;
+
+        this.phase += dt * (chronosActive ? 2.6 : 6.2);
+        if (particles) {
+            this._emitCooldown -= dt;
+            if (this._emitCooldown <= 0) {
+                this._emitCooldown = chronosActive ? 0.16 : 0.08;
+                const px = this.x + 6 + Math.random() * Math.max(4, this.w - 12);
+                const py = this.y + this.h - 4;
+                if (typeof particles.emitWindUpdraft === "function") {
+                    particles.emitWindUpdraft(px, py);
+                }
+            }
+        }
+
+        if (player && CollisionSystem.intersects(player, this)) {
+            const boost = chronosActive ? 0.72 : 1.0;
+            player.vy = Math.max(this.maxLiftVy, player.vy - this.liftAccel * boost * dt);
+            if (player.vy < -30) {
+                player.onGround = false;
+            }
+            return true;
+        }
+        return false;
+    }
+}
+
 window.GameEntities = {
     Player,
     ChronosBridge,
@@ -587,6 +648,7 @@ window.GameEntities = {
     SunRelic,
     Hazard,
     SandSentinel,
+    WindVent,
     GearLockPedestal,
     Checkpoint,
     ExitPortal,

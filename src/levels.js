@@ -183,6 +183,7 @@ class LevelManager {
             relics: (bp.relics || []).map((r) => (E.SunRelic ? new E.SunRelic(r) : null)).filter(Boolean),
             objectives: bp.objectives ? bp.objectives.map((o) => ({ ...o })) : null,
             hazards: (bp.hazards || []).map((h) => new E.Hazard(h)),
+            windVents: (bp.windVents || []).map((v) => (E.WindVent ? new E.WindVent(v) : null)).filter(Boolean),
             enemies: (bp.enemies || []).map((e) => (E.SandSentinel ? new E.SandSentinel(e) : null)).filter(Boolean),
             gears: (bp.gears || []).map((g) => new window.RotatingGear(g)),
             checkpoints: (bp.checkpoints || []).map((cp) => new E.Checkpoint(cp)),
@@ -294,6 +295,7 @@ class LevelManager {
         this.transition.active = true;
         this.transition.phase = "out";
         this.transition.progress = 0;
+        this.transition.duration = 0.45;
         this.transition.targetIndex = Math.max(0, Math.min(this.count - 1, targetIndex));
         this.transition.onSwap = onSwap;
         this.transition.onComplete = onComplete;
@@ -321,6 +323,15 @@ class LevelManager {
                 done();
             }
         }
+    }
+
+    beginFadeIn(duration = 0.28) {
+        this.transition.active = true;
+        this.transition.phase = "in";
+        this.transition.progress = 0;
+        this.transition.duration = duration;
+        this.transition.onSwap = null;
+        this.transition.onComplete = null;
     }
 
     getTransitionAlpha() {
@@ -869,7 +880,11 @@ class LevelManager {
                 ],
                 hazards: [
                     { x: 365, y: 480, w: 185, h: 12, kind: "spikes" },
+                    { x: 464, y: 356, w: 20, h: 20, endX: 464, endY: 416, speed: 60, spinSpeed: -7.2, kind: "blade", chronosFreeze: true },
                     { x: 554, y: 112, w: 22, h: 22, endX: 554, endY: 168, speed: 54, spinSpeed: 6.8, kind: "blade", chronosFreeze: true }
+                ],
+                windVents: [
+                    { x: 678, y: 212, w: 42, h: 78, maxLiftVy: -245 }
                 ],
                 enemies: [
                     { x: 164, y: 470, patrolMinX: 108, patrolMaxX: 288, speed: 58, direction: 1, kind: "scarab" },

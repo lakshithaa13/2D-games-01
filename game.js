@@ -190,6 +190,16 @@ class Game {
         this.chronos.remaining = 0;
         this.chronos.cooldown = 0;
         this.state = GAME_STATES.PLAYING;
+        if (useCheckpoint && this.level) {
+            if (typeof this.levelManager.beginFadeIn === "function") {
+                this.levelManager.beginFadeIn(0.28);
+            }
+            this.particles.emitRuneBurst(
+                this.level.player.x + this.level.player.w * 0.5,
+                this.level.player.y + this.level.player.h * 0.5,
+                16
+            );
+        }
         this._syncUI();
     }
 
@@ -406,12 +416,21 @@ class Game {
             }
         }
         for (const enemy of lvl.enemies || []) {
-            enemy.update(dt, this.chronos.active, lvl.player);
+            enemy.update(dt, this.chronos.active, lvl.player, this.audio);
+        }
+        for (const vent of lvl.windVents || []) {
+            vent.update(dt, lvl.player, this.channels, this.chronos.active, this.particles);
         }
 
-        // 3b. Update Dynamic Desert Wind System
+        // 3b. Update Dynamic Desert Wind System + gust transition audio swell
         if (lvl.wind) {
+            const prevTier = lvl.wind.tier;
             lvl.wind.update(dt, this.chronos.active, lvl.player, this.particles);
+            if (prevTier !== lvl.wind.tier && (lvl.wind.tier === "moderate" || lvl.wind.tier === "strong")) {
+                if (typeof this.audio.playWindGust === "function") {
+                    this.audio.playWindGust(lvl.wind.intensity);
+                }
+            }
         }
         const windForce = lvl.wind ? lvl.wind.getPlayerForce(this.chronos.active) : 0;
 

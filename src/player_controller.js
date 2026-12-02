@@ -293,6 +293,7 @@ class PlayerController {
             vy: p.vy,
             onGround: p.onGround,
             pushing: p.pushing,
+            windForce,
             walkThreshold: cfg.walkThreshold,
             runThreshold
         });

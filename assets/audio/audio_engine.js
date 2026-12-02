@@ -113,6 +113,48 @@ class AudioEngine {
     playHazard() {
         this.playTone({ freq: 180, endFreq: 65, type: "sawtooth", duration: 0.28, volume: 0.25 });
     }
+
+    playEnemyAlert() {
+        this.playTone({ freq: 620, endFreq: 930, type: "sawtooth", duration: 0.11, volume: 0.16, attack: 0.01 });
+        setTimeout(() => this.playTone({ freq: 880, endFreq: 740, type: "triangle", duration: 0.12, volume: 0.14 }), 70);
+    }
+
+    playWindGust(intensity = 0.7) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx || !this.masterGain) return;
+
+        const dur = 0.55;
+        const sampleCount = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        const now = this.ctx.currentTime;
+        filter.frequency.setValueAtTime(260, now);
+        filter.frequency.exponentialRampToValueAtTime(520 + intensity * 380, now + dur * 0.45);
+        filter.frequency.exponentialRampToValueAtTime(220, now + dur);
+        filter.Q.value = 1.6;
+
+        const gain = this.ctx.createGain();
+        const peak = Math.min(0.18, 0.05 + intensity * 0.12);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + dur * 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        src.start(now);
+        src.stop(now + dur + 0.02);
+    }
 }
 
 window.AudioEngine = AudioEngine;

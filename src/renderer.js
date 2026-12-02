@@ -85,6 +85,19 @@ class ParticleSystem {
         }
     }
 
+    emitWindUpdraft(x, y) {
+        this.particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 16,
+            vy: -135 - Math.random() * 95,
+            r: 1.8 + Math.random() * 2.2,
+            life: 0.42 + Math.random() * 0.25,
+            maxLife: 0.67,
+            color: Math.random() > 0.4 ? "#8efbf4" : "#f7cf78"
+        });
+    }
+
     update(dt, chronosActive) {
         const timeScale = chronosActive ? 0.35 : 1;
         for (const m of this.ambientMotes) {
@@ -178,8 +191,9 @@ class IllustratedRenderer {
         this.environmentRenderer.renderBackgroundLayers(ctx, level, this.time, chronosState.active);
         if (level.wind) level.wind.renderBack(ctx);
 
-        // Animated mechanical gears & interactive puzzle elements
+        // Animated mechanical gears, thermal updraft vents & Chronos bridges
         this._renderGears(ctx, level.gears, level.gearLocks, chronosState.active);
+        this._renderWindVents(ctx, level.windVents || [], chronosState.active);
         this._renderChronosBridges(ctx, level.chronosBridges);
 
         // Layer 5: Interactive gameplay platforms (permanent, elevated, narrow, unstable, moving, gear-controlled)
@@ -222,17 +236,21 @@ class IllustratedRenderer {
         if (state === "TITLE") {
             this._renderTitleOverlay(ctx);
         } else if (state === "PAUSED") {
-            this._renderModalOverlay(ctx, "Chamber Paused", "Time stands still within the temple.", [
+            const collectedP = level.shards.filter((s) => s.collected).length;
+            this._renderModalOverlay(ctx, "Chamber Paused", `Level ${level.roman} • Shards: ${collectedP}/${level.shards.length} • Score: ${level.score || 0}`, [
                 "Press P or Esc to Resume",
                 "Press R to Restart Chamber"
             ]);
         } else if (state === "GAME_OVER") {
             const retryLines = options.hasCheckpoint
                 ? [
-                    "Press Space or Enter to Respawn at Checkpoint",
-                    "Press R to Reset Entire Chamber"
+                    `Score Preserved: ${level.score || 0} pts  •  Checkpoint Active`,
+                    "Press Space or Enter to Respawn at Checkpoint"
                 ]
-                : ["Press R or Space to Retry Chamber"];
+                : [
+                    `Chamber Score: ${level.score || 0} pts`,
+                    "Press R or Space to Retry Chamber"
+                ];
             this._renderModalOverlay(ctx, "Consumed by the Sands", "The chamber's traps claimed the explorer.", retryLines);
         } else if (state === "LEVEL_COMPLETE") {
             this._renderLevelCompleteOverlay(ctx, level, options);
@@ -262,6 +280,45 @@ class IllustratedRenderer {
 
     _renderGears(ctx, gears, gearLocks, chronosActive) {
         this.gearRenderer.render(ctx, gears, gearLocks, this.time, chronosActive);
+    }
+
+    _renderWindVents(ctx, vents, chronosActive) {
+        for (const v of vents) {
+            ctx.save();
+            const cx = v.x + v.w * 0.5;
+            if (v.active) {
+                const colGrad = ctx.createLinearGradient(0, v.y + v.h, 0, v.y);
+                colGrad.addColorStop(0, "rgba(116, 248, 240, 0.28)");
+                colGrad.addColorStop(0.6, "rgba(248, 208, 128, 0.14)");
+                colGrad.addColorStop(1, "rgba(116, 248, 240, 0)");
+                ctx.fillStyle = colGrad;
+                ctx.fillRect(v.x + 4, v.y, v.w - 8, v.h);
+
+                // Animated rising thermal air chevrons
+                ctx.strokeStyle = chronosActive ? "rgba(128, 255, 248, 0.55)" : "rgba(255, 224, 152, 0.45)";
+                ctx.lineWidth = 1.6;
+                for (let i = 0; i < 4; i++) {
+                    const p = ((v.phase * 0.22 + i * 0.25) % 1);
+                    const ry = v.y + v.h - p * v.h;
+                    ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 10, ry + 5);
+                    ctx.lineTo(cx, ry);
+                    ctx.lineTo(cx + 10, ry + 5);
+                    ctx.stroke();
+                }
+            }
+            ctx.globalAlpha = 1;
+            // Ancient bronze emitter grate at base of updraft
+            ctx.fillStyle = "#5c391c";
+            ctx.strokeStyle = v.active ? "#7cfcf4" : "#8c5c2e";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(v.x, v.y + v.h - 6, v.w, 8, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
     }
 
     _renderChronosBridges(ctx, bridges) {
@@ -933,15 +990,32 @@ class IllustratedRenderer {
             ctx.lineWidth = 1.4;
             ctx.stroke();
 
-            // Glowing directional eye core + chase aggro telegraph
+            // Ground-scan sight beam when active
+            if (!e.frozen) {
+                const beamLen = e.aiState === "chase" ? 72 : 52;
+                const beamGrad = ctx.createLinearGradient(cx, cy, cx + e.direction * beamLen, cy);
+                beamGrad.addColorStop(0, e.aiState === "chase" ? "rgba(255, 78, 48, 0.28)" : "rgba(247, 178, 86, 0.16)");
+                beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(cx + e.direction * 6, cy - 3);
+                ctx.lineTo(cx + e.direction * beamLen, cy - 11);
+                ctx.lineTo(cx + e.direction * beamLen, cy + 9);
+                ctx.lineTo(cx + e.direction * 6, cy + 3);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Glowing directional eye core + windup/chase aggro telegraph
             const eyeX = cx + e.direction * 7;
-            ctx.fillStyle = e.frozen ? "#8cfff7" : (e.aiState === "chase" ? "#ff3e29" : "#ff7e42");
+            const alerting = e.aiState === "chase" || e.aiState === "windup";
+            ctx.fillStyle = e.frozen ? "#8cfff7" : (alerting ? "#ff3e29" : "#ff7e42");
             ctx.beginPath();
-            ctx.arc(eyeX, cy - 1, e.aiState === "chase" ? 4.0 : 3.2, 0, Math.PI * 2);
+            ctx.arc(eyeX, cy - 1, alerting ? 4.0 : 3.2, 0, Math.PI * 2);
             ctx.fill();
 
-            if (!e.frozen && e.aiState === "chase") {
-                ctx.fillStyle = "#ff7854";
+            if (!e.frozen && alerting) {
+                ctx.fillStyle = e.aiState === "windup" ? "#ffe066" : "#ff7854";
                 ctx.font = "bold 11px system-ui, sans-serif";
                 ctx.textAlign = "center";
                 ctx.fillText("!", cx, e.y - 5);
@@ -1176,6 +1250,13 @@ class IllustratedRenderer {
         ctx.fillStyle = "rgba(20, 12, 7, 0.55)";
         ctx.fillRect(barX + barW * 0.34, barY, 1.5, barH);
         ctx.fillRect(barX + barW * 0.66, barY, 1.5, barH);
+
+        // Subtle wind phase timer bar along bottom of wind widget
+        if (w.duration > 0 && w.duration < 100) {
+            const phaseRatio = Math.max(0, Math.min(1, w.remaining / w.duration));
+            ctx.fillStyle = "rgba(255, 232, 194, 0.25)";
+            ctx.fillRect(barX, boxY + boxH - 5, barW * phaseRatio, 2);
+        }
         ctx.restore();
     }
 
