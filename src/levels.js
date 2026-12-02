@@ -555,57 +555,69 @@ class LevelManager {
                 roman: "III",
                 name: "The Shattered Path",
                 difficulty: "Medium-Hard",
-                hint: "Press Shift or F for Chronos Pulse: solidify shattered sand-bridges and freeze timed gates.",
+                hint: "Cross 2s cracked slabs, time both rotating gear bridges (E), and awaken the Hidden Obelisk below.",
+                tutorials: [
+                    { when: "unstable", text: "Unstable sandstone slabs crack & collapse in 2.0s — leap briskly onto narrow ruins!" },
+                    { when: "checkpoint", text: "Checkpoint touched! Jump onto Gear I or press E to lock the spinning bridge ahead." },
+                    { when: "gear1", text: "Time E near Gear I to freeze the moving sandstone bridge across the chasm." },
+                    { when: "cross1", text: "Cross the locked gear bridge, grab Shard 2, then descend into the sunken ruins!" },
+                    { when: "hidden", text: "Seek the veiled Hidden Obelisk in the sunken shrine and collect all 3 Shards." },
+                    { when: "awaken", text: "Hidden Obelisk uncovered! Stand close and press E to awaken it and unseal the Exit." },
+                    { when: "gear2", text: "Climb back up over the 2s slab and freeze Gear II with E to ride up to the Exit!" },
+                    { when: "exit", text: "Obelisk awakened! Cross onto the high temple terrace and step into the Exit Archway." }
+                ],
                 movement: { preset: "agile" },
                 palette: { skyTop: "#202330", skyMid: "#5b4232", skyLow: "#cb9c5e", beamColor: "rgba(130, 240, 232, 0.11)" },
-                spawn: { x: 48, y: 444 },
-                obelisk: { x: 812, y: 246 },
-                exit: { x: 892, y: 276 },
+                spawn: { x: 46, y: 408 },
+                obelisk: { x: 882, y: 388, hidden: true, requireInteract: true, revealRadius: 150 },
+                exit: { x: 898, y: 122 },
                 checkpoints: [
-                    { id: "l3_cp1", x: 514, y: 448 }
+                    { id: "l3_cp1", x: 492, y: 374 }
                 ],
                 platforms: [
-                    { x: 0, y: 492, w: 230, h: 48, style: "floor", kind: "permanent" },
-                    { x: 405, y: 492, w: 150, h: 48, style: "floor", kind: "permanent" },
-                    { x: 740, y: 492, w: 220, h: 48, style: "floor", kind: "permanent" },
-                    { x: 432, y: 416, w: 96, h: 18, oneWay: true, kind: "elevated" },
-                    { x: 745, y: 422, w: 72, h: 16, oneWay: true, kind: "narrow" },
-                    { x: 748, y: 350, w: 205, h: 20, kind: "permanent" }
+                    { x: 0, y: 454, w: 120, h: 86, style: "floor", kind: "permanent" },
+                    { x: 268, y: 418, w: 50, h: 16, oneWay: true, kind: "narrow" },
+                    { x: 458, y: 418, w: 100, h: 122, style: "floor", kind: "permanent" },
+                    { x: 748, y: 344, w: 50, h: 16, oneWay: true, kind: "narrow" },
+                    { x: 760, y: 492, w: 200, h: 48, style: "floor", kind: "permanent" },
+                    { x: 774, y: 416, w: 48, h: 16, oneWay: true, kind: "narrow" },
+                    { x: 726, y: 242, w: 50, h: 16, oneWay: true, kind: "narrow" },
+                    { x: 874, y: 196, w: 86, h: 22, kind: "permanent" }
                 ],
                 unstablePlatforms: [
-                    { x: 584, y: 446, w: 66, h: 16, oneWay: true },
-                    { x: 660, y: 432, w: 64, h: 16, oneWay: true }
+                    { x: 162, y: 440, w: 66, h: 16, oneWay: true },
+                    { x: 356, y: 400, w: 64, h: 16, oneWay: true },
+                    { x: 696, y: 424, w: 62, h: 16, oneWay: true },
+                    { x: 822, y: 292, w: 62, h: 16, oneWay: true }
                 ],
-                chronosBridges: [
-                    { x: 244, y: 472, w: 146, h: 16 },
-                    { x: 552, y: 382, w: 172, h: 16 }
+                movingPlatforms: [
+                    { x: 602, y: 364, w: 72, h: 18, endX: 666, endY: 364, speed: 155, chronosFreeze: true, freezeToChannel: "gear3A", freezeInPlace: true, kind: "gear_controlled", oneWay: true },
+                    { x: 794, y: 232, w: 62, h: 18, endX: 794, endY: 188, speed: 125, chronosFreeze: true, freezeToChannel: "gear3B", freezeInPlace: true, kind: "gear_controlled", oneWay: true }
                 ],
-                pressurePlates: [
-                    { x: 458, y: 482, channel: "vaultGate", latch: false, holdDuration: 3.4 }
-                ],
-                sandGates: [
-                    { x: 760, y: 382, w: 22, h: 110, channel: "vaultGate", chronosLock: true }
-                ],
+                chronosBridges: [],
+                pressurePlates: [],
+                sandGates: [],
                 shards: [
-                    { x: 306, y: 428 },
-                    { x: 628, y: 336 },
-                    { x: 830, y: 446 }
+                    { x: 282, y: 374 },
+                    { x: 664, y: 320 },
+                    { x: 814, y: 452 }
                 ],
                 hazards: [
-                    { x: 230, y: 516, w: 175, h: 24, kind: "sandpit" },
-                    { x: 555, y: 516, w: 185, h: 24, kind: "sandpit" }
+                    { x: 120, y: 516, w: 338, h: 24, kind: "sandpit" },
+                    { x: 558, y: 516, w: 202, h: 24, kind: "sandpit" }
                 ],
                 gears: [
-                    { x: 480, y: 380, radius: 42, direction: "ccw", speed: 1.2, chronosFreeze: true, interactive: true, freezeDuration: 4.2, solidDeck: true },
-                    { x: 771, y: 358, radius: 30, direction: "cw", speed: 1.15, requiresChannel: "vaultGate", chronosFreeze: true }
+                    { x: 556, y: 378, radius: 38, direction: "ccw", speed: 1.7, chronosFreeze: true, interactive: true, freezeDuration: 4.8, freezeChannel: "gear3A", solidDeck: true, interactRadius: 88 },
+                    { x: 748, y: 184, radius: 30, direction: "cw", speed: 2.15, chronosFreeze: true, interactive: true, freezeDuration: 4.8, freezeChannel: "gear3B", interactRadius: 88 },
+                    { x: 654, y: 298, radius: 22, direction: "cw", speed: 2.6, chronosFreeze: true, freezeChannel: "gear3A" }
                 ],
                 pillars: [
-                    { x: 16, y: 170, h: 322 },
-                    { x: 514, y: 170, h: 322 }
+                    { x: 14, y: 170, h: 284 },
+                    { x: 472, y: 155, h: 263 }
                 ],
                 environment: {
                     sun: { x: 315, y: 118, r: 44 },
-                    beamOffsets: [120, 385, 650],
+                    beamOffsets: [120, 385, 680],
                     mountainRanges: [
                         {
                             minY: 180,
@@ -625,39 +637,41 @@ class LevelManager {
                         }
                     ],
                     templeWalls: [
-                        { x: 750, y: 215, w: 195, h: 277, archCount: 1, topColor: "#855230", bottomColor: "#3f2211" }
+                        { x: 760, y: 196, w: 196, h: 296, archCount: 1, topColor: "#855230", bottomColor: "#3f2211" }
                     ],
                     monoliths: [
-                        { x: 424, y: 215, w: 72, h: 277, taper: 0.76, runeColor: "rgba(92, 232, 222, 0.58)" },
-                        { x: 115, y: 255, w: 58, h: 237, taper: 0.8, runeColor: "rgba(92, 232, 222, 0.48)" }
+                        { x: 422, y: 185, w: 72, h: 233, taper: 0.76, runeColor: "rgba(92, 232, 222, 0.58)" },
+                        { x: 115, y: 245, w: 58, h: 209, taper: 0.8, runeColor: "rgba(92, 232, 222, 0.48)" }
                     ],
                     staircases: [
-                        { x: 132, y: 422, w: 88, h: 70, steps: 6, dir: "right" }
+                        { x: 32, y: 394, w: 74, h: 60, steps: 5, dir: "right" }
                     ],
                     brokenStructures: [
-                        { x: 212, y: 472, w: 38, h: 22, angle: 0.14 },
-                        { x: 392, y: 472, w: 42, h: 22, angle: -0.12 },
-                        { x: 718, y: 364, w: 44, h: 24, angle: 0.08 }
+                        { x: 108, y: 444, w: 38, h: 22, angle: 0.16 },
+                        { x: 438, y: 408, w: 42, h: 22, angle: -0.14 },
+                        { x: 728, y: 472, w: 46, h: 24, angle: 0.12 },
+                        { x: 850, y: 212, w: 40, h: 20, angle: -0.09 }
                     ],
                     mechanicals: [
-                        { kind: "astrolabe", x: 480, y: 380, r: 58 },
-                        { kind: "chain", x: 771, y: 215, h: 145 }
+                        { kind: "astrolabe", x: 556, y: 378, r: 54 },
+                        { kind: "chain", x: 748, y: 110, h: 74 },
+                        { kind: "chain", x: 825, y: 110, h: 90 }
                     ],
                     inscriptions: [
-                        { kind: "frieze", x: 754, y: 228, count: 2, glow: true }
+                        { kind: "frieze", x: 768, y: 356, count: 3, glow: true }
                     ],
                     midPillars: [
-                        { x: 174, y: 325, w: 28, h: 167, broken: true },
-                        { x: 712, y: 205, w: 28, h: 287, broken: true }
+                        { x: 128, y: 332, w: 28, h: 192, broken: true },
+                        { x: 696, y: 205, w: 28, h: 287, broken: true }
                     ],
                     sandDrifts: [
-                        { x: 0, y: 494, w: 110, h: 18 },
-                        { x: 410, y: 494, w: 78, h: 14 },
-                        { x: 845, y: 494, w: 115, h: 18 }
+                        { x: 0, y: 456, w: 105, h: 16 },
+                        { x: 460, y: 420, w: 84, h: 14 },
+                        { x: 765, y: 494, w: 190, h: 18 }
                     ],
                     foregroundRocks: [
-                        { x: 6, y: 468, w: 48, h: 26 },
-                        { x: 912, y: 468, w: 46, h: 26 }
+                        { x: 2, y: 434, w: 32, h: 20 },
+                        { x: 936, y: 472, w: 24, h: 20 }
                     ]
                 }
             },

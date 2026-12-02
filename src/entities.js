@@ -339,22 +339,60 @@ class ExitPortal {
 }
 
 class Obelisk {
-    constructor({ x, y }) {
+    constructor({ x, y, hidden = false, requireInteract = false, revealRadius = 155 }) {
         this.x = x;
         this.y = y;
         this.w = 54;
         this.h = 104;
+        this.hidden = Boolean(hidden);
+        this.requireInteract = Boolean(requireInteract);
+        this.revealRadius = revealRadius;
+        this.discovered = !this.hidden;
+        this.revealAnim = this.discovered ? 1 : 0;
+        this.nearPlayer = false;
+        this.canAwaken = false;
         this.awakened = false;
         this.charge = 0;
     }
 
-    update(dt, allShardsCollected, audio) {
-        if (allShardsCollected && !this.awakened) {
-            this.awakened = true;
-            audio.playObeliskAwaken();
+    update(dt, allShardsCollected, audio, player = null, input = null, particles = null) {
+        const cx = this.x + this.w * 0.5;
+        const cy = this.y + this.h * 0.5;
+        let interacted = false;
+
+        if (player) {
+            const pcx = player.x + player.w * 0.5;
+            const pcy = player.y + player.h * 0.5;
+            const dist = Math.hypot(pcx - cx, pcy - cy);
+            if (this.hidden && !this.discovered && dist <= this.revealRadius) {
+                this.discovered = true;
+                if (audio) audio.playSwitch();
+                if (particles) particles.emitRuneBurst(cx, cy, 14);
+            }
+            this.nearPlayer = dist <= 84;
+        } else {
+            this.nearPlayer = false;
         }
-        const target = this.awakened ? 1 : 0.15;
+
+        const targetReveal = this.discovered ? 1 : 0;
+        this.revealAnim += (targetReveal - this.revealAnim) * Math.min(1, dt * 4.5);
+        this.canAwaken = Boolean(allShardsCollected);
+
+        if (this.requireInteract) {
+            if (!this.awakened && this.discovered && allShardsCollected && this.nearPlayer && input && input.wasPressed("KeyE")) {
+                this.awakened = true;
+                interacted = true;
+                if (audio) audio.playObeliskAwaken();
+                if (particles) particles.emitRuneBurst(cx, cy, 22);
+            }
+        } else if (allShardsCollected && !this.awakened) {
+            this.awakened = true;
+            if (audio) audio.playObeliskAwaken();
+        }
+
+        const target = this.awakened ? 1 : (this.discovered ? 0.15 : 0.04);
         this.charge += (target - this.charge) * Math.min(1, dt * 4.5);
+        return interacted;
     }
 
     checkReached(player) {

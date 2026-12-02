@@ -436,7 +436,9 @@ class Game {
 
         // 8. Update Obelisk, Exit Archway & evaluate level completion condition
         const allCollected = collectedCount >= lvl.completionCondition.requiredShards;
-        lvl.obelisk.update(dt, allCollected, this.audio);
+        if (lvl.obelisk.update(dt, allCollected, this.audio, lvl.player, this.input, this.particles)) {
+            lvl.player.animController.triggerInteract();
+        }
         lvl.exitPortal.update(dt, lvl.obelisk.awakened);
 
         const completion = this.levelManager.evaluateCompletion(lvl, collectedCount);

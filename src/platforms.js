@@ -258,7 +258,8 @@ class MovingPlatform {
         speed = 75,
         chronosFreeze = true,
         requiresChannel = null,
-        kind = null
+        kind = null,
+        oneWay = false
     }) {
         this.startX = x;
         this.startY = y;
@@ -273,7 +274,7 @@ class MovingPlatform {
         this.requiresChannel = requiresChannel;
         this.kind = kind || (requiresChannel ? PLATFORM_TYPES.GEAR_CONTROLLED : PLATFORM_TYPES.MOVING);
         this.solid = true;
-        this.oneWay = false;
+        this.oneWay = Boolean(oneWay);
         this.dx = 0;
         this.dy = 0;
         this.progress = 0;

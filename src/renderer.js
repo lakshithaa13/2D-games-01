@@ -621,11 +621,19 @@ class IllustratedRenderer {
         ctx.save();
         const cx = obelisk.x + obelisk.w * 0.5;
         const cy = obelisk.y + obelisk.h * 0.5;
+        const reveal = obelisk.revealAnim !== undefined ? obelisk.revealAnim : 1;
 
         // Aura glow
-        const auraR = obelisk.awakened ? 78 + Math.sin(this.time * 4) * 8 : 42;
+        const auraR = obelisk.awakened ? 78 + Math.sin(this.time * 4) * 8 : 34 + reveal * 12;
         const aura = ctx.createRadialGradient(cx, cy, 6, cx, cy, auraR);
-        aura.addColorStop(0, obelisk.awakened ? "rgba(120, 255, 248, 0.65)" : "rgba(235, 180, 96, 0.2)");
+        aura.addColorStop(
+            0,
+            obelisk.awakened
+                ? "rgba(120, 255, 248, 0.65)"
+                : obelisk.discovered
+                    ? "rgba(235, 180, 96, 0.24)"
+                    : "rgba(92, 232, 222, 0.16)"
+        );
         aura.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.fillStyle = aura;
         ctx.beginPath();
@@ -633,25 +641,68 @@ class IllustratedRenderer {
         ctx.fill();
 
         const img = this.assets.obelisk;
+        ctx.save();
+        ctx.globalAlpha = obelisk.awakened ? 1 : (0.18 + reveal * 0.58);
         if (img && img.complete && img.naturalWidth > 0) {
-            ctx.globalAlpha = obelisk.awakened ? 1 : 0.72;
             const liftY = obelisk.awakened ? Math.sin(this.time * 3) * 3 : 0;
             ctx.drawImage(img, obelisk.x - 4, obelisk.y + liftY, obelisk.w + 8, obelisk.h);
         } else {
             ctx.fillStyle = "#342d3b";
             ctx.fillRect(obelisk.x + 10, obelisk.y + 18, obelisk.w - 20, obelisk.h - 18);
         }
+        ctx.restore();
 
-        if (!obelisk.awakened) {
-            ctx.fillStyle = "rgba(247, 223, 181, 0.75)";
-            ctx.font = "600 11px system-ui, sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText("SEALED", cx, obelisk.y - 6);
-        } else {
+        // Weathered sandstone alcove veil concealing a hidden obelisk before discovery
+        if (obelisk.hidden && reveal < 0.98) {
+            const veilAlpha = 1 - reveal;
+            ctx.save();
+            ctx.globalAlpha = veilAlpha;
+            const veilGrad = ctx.createLinearGradient(obelisk.x - 8, obelisk.y, obelisk.x + obelisk.w + 8, obelisk.y + obelisk.h);
+            veilGrad.addColorStop(0, "#7f4f2a");
+            veilGrad.addColorStop(0.55, "#5c371c");
+            veilGrad.addColorStop(1, "#351d0e");
+            ctx.fillStyle = veilGrad;
+            ctx.beginPath();
+            ctx.moveTo(obelisk.x + 6, obelisk.y + 8);
+            ctx.lineTo(obelisk.x + obelisk.w - 6, obelisk.y + 14);
+            ctx.lineTo(obelisk.x + obelisk.w + 8, obelisk.y + obelisk.h);
+            ctx.lineTo(obelisk.x - 8, obelisk.y + obelisk.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "rgba(92, 232, 222, 0.45)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 8, obelisk.y + 28);
+            ctx.lineTo(cx + 4, obelisk.y + 54);
+            ctx.lineTo(cx - 3, obelisk.y + 82);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        ctx.textAlign = "center";
+        if (obelisk.awakened) {
             ctx.fillStyle = "#98fff8";
             ctx.font = "bold 11px system-ui, sans-serif";
-            ctx.textAlign = "center";
             ctx.fillText("AWAKENED", cx, obelisk.y - 8);
+        } else if (!obelisk.discovered) {
+            ctx.fillStyle = "rgba(152, 255, 248, 0.58)";
+            ctx.font = "600 10px system-ui, sans-serif";
+            ctx.fillText("VEILED ALCOVE", cx, obelisk.y - 4);
+        } else if (obelisk.requireInteract && obelisk.nearPlayer) {
+            const promptText = obelisk.canAwaken ? "[E] AWAKEN OBELISK" : "GATHER ALL SHARDS FIRST";
+            ctx.fillStyle = "rgba(18, 12, 8, 0.86)";
+            ctx.beginPath();
+            ctx.roundRect(cx - 66, obelisk.y - 28, 132, 20, 6);
+            ctx.fill();
+            ctx.strokeStyle = obelisk.canAwaken ? "#5ce8de" : "#e7b86b";
+            ctx.stroke();
+            ctx.fillStyle = obelisk.canAwaken ? "#98fff8" : "#f7dfb5";
+            ctx.font = "bold 10.5px system-ui, sans-serif";
+            ctx.fillText(promptText, cx, obelisk.y - 14);
+        } else {
+            ctx.fillStyle = "rgba(247, 223, 181, 0.78)";
+            ctx.font = "600 11px system-ui, sans-serif";
+            ctx.fillText(obelisk.hidden ? "HIDDEN OBELISK" : "SEALED", cx, obelisk.y - 6);
         }
         ctx.restore();
     }
@@ -817,6 +868,28 @@ class IllustratedRenderer {
                 key = mech1Done ? "gear2" : "mech1";
             } else if (gear1Frozen) {
                 key = "cross1";
+            }
+            const entry = level.tutorials.find((t) => t.when === key);
+            return entry ? entry.text : level.hint;
+        }
+
+        if (level.index === 2) {
+            const py = level.player.y;
+            const allShards = level.shards.every((s) => s.collected);
+            const gear1Frozen = level.gears[0] && level.gears[0].frozen;
+            const gear2Frozen = level.gears[1] && level.gears[1].frozen;
+
+            let key = "unstable";
+            if (level.obelisk.awakened) {
+                key = py < 260 ? "exit" : (gear2Frozen ? "exit" : "gear2");
+            } else if (level.obelisk.discovered && allShards) {
+                key = "awaken";
+            } else if (px >= 700 && py > 370) {
+                key = "hidden";
+            } else if (px >= 450 && py > 280) {
+                key = gear1Frozen ? "cross1" : "gear1";
+            } else if (px >= 430) {
+                key = "checkpoint";
             }
             const entry = level.tutorials.find((t) => t.when === key);
             return entry ? entry.text : level.hint;
