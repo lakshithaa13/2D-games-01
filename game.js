@@ -386,6 +386,12 @@ class Game {
             up.update(dt, lvl.player, this.chronos.active, this.particles);
         }
 
+        // 3b. Update Dynamic Desert Wind System
+        if (lvl.wind) {
+            lvl.wind.update(dt, this.chronos.active, lvl.player, this.particles);
+        }
+        const windForce = lvl.wind ? lvl.wind.getPlayerForce(this.chronos.active) : 0;
+
         // 4. Collect all active solids (including any solid gear boarding decks)
         const gearDecks = lvl.gears.filter((g) => g.deck).map((g) => g.deck);
         const solids = [
@@ -398,14 +404,14 @@ class Game {
             ...lvl.stoneBlocks
         ];
 
-        // 4. Update pushable stone blocks
+        // 4b. Update pushable stone blocks
         lvl.player.pushing = false;
         for (const block of lvl.stoneBlocks) {
             block.update(dt, lvl.player, solids, bounds);
         }
 
-        // 5. Update player physics & check abyss fall
-        const fellOut = lvl.player.update(dt, this.input, solids, bounds, this.audio, this.particles);
+        // 5. Update player physics (with dynamic wind push) & check abyss fall
+        const fellOut = lvl.player.update(dt, this.input, solids, bounds, this.audio, this.particles, windForce);
         if (fellOut) {
             lvl.player.animController.triggerDamage(true);
             this.audio.playHazard();

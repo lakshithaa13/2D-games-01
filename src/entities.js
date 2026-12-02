@@ -25,8 +25,8 @@ class Player {
         this.scarfPoints = Array.from({ length: 6 }, () => ({ x: x + 14, y: y + 16 }));
     }
 
-    update(dt, input, solids, bounds, audio, particles) {
-        return this.controller.update(dt, input, solids, bounds, audio, particles);
+    update(dt, input, solids, bounds, audio, particles, windForce = 0) {
+        return this.controller.update(dt, input, solids, bounds, audio, particles, windForce);
     }
 }
 

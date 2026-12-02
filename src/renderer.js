@@ -142,6 +142,7 @@ class IllustratedRenderer {
 
         // Layers 1-3: Distant mountains, temple structures, monoliths, staircases, middle pillars & sunbeams
         this.environmentRenderer.renderBackgroundLayers(ctx, level, this.time, chronosState.active);
+        if (level.wind) level.wind.renderBack(ctx);
 
         // Animated mechanical gears & interactive puzzle elements
         this._renderGears(ctx, level.gears, level.gearLocks, chronosState.active);
@@ -163,10 +164,11 @@ class IllustratedRenderer {
         this._renderShards(ctx, level.shards);
         this._renderPlayer(ctx, level.player, chronosState.active);
 
-        // Layer 4: Foreground desert rocks & sand drifts
+        // Layer 4: Foreground desert rocks, sand drifts & atmospheric desert wind gusts
         this.environmentRenderer.renderForegroundLayer(ctx, level);
 
         particles.render(ctx, chronosState.active);
+        if (level.wind) level.wind.renderFront(ctx);
         this._renderAtmosphericVignette(ctx, chronosState);
         if (state !== "TITLE") {
             this._renderHUD(ctx, level, chronosState);
@@ -825,6 +827,9 @@ class IllustratedRenderer {
         ctx.roundRect(this.width - 216, 40, Math.max(0, 186 * ratio), 8, 4);
         ctx.fill();
 
+        // Top-center Dynamic Wind Direction & Intensity HUD Indicator
+        this._renderWindHUD(ctx, level);
+
         // Centered chamber hint or contextual beginner tutorial pill beneath top HUD bar
         const bannerText = this._resolveTutorialText(level);
         ctx.font = "12px system-ui, sans-serif";
@@ -841,6 +846,92 @@ class IllustratedRenderer {
         ctx.fillStyle = "#f4e2c6";
         ctx.textAlign = "center";
         ctx.fillText(bannerText, this.width * 0.5, 84);
+        ctx.restore();
+    }
+
+    _renderWindHUD(ctx, level) {
+        if (!level.wind || !level.wind.enabled) return;
+        const w = level.wind.getSummary();
+        const boxX = 392;
+        const boxY = 14;
+        const boxW = 294;
+        const boxH = 46;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(20, 12, 7, 0.74)";
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 10);
+        ctx.fill();
+        ctx.strokeStyle = w.intensity > 0.5 ? w.badgeColor : "rgba(231, 184, 107, 0.35)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Circular Wind Direction Vane
+        const vaneCx = boxX + 24;
+        const vaneCy = boxY + 23;
+        ctx.fillStyle = "rgba(255, 232, 194, 0.08)";
+        ctx.beginPath();
+        ctx.arc(vaneCx, vaneCy, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(231, 184, 107, 0.42)";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(vaneCx, vaneCy);
+        if (Math.abs(w.smoothedDirection) > 0.12) {
+            const angle = w.smoothedDirection >= 0 ? 0 : Math.PI;
+            ctx.rotate(angle);
+            ctx.fillStyle = w.badgeColor;
+            ctx.beginPath();
+            ctx.moveTo(9, 0);
+            ctx.lineTo(-4, -5);
+            ctx.lineTo(-1, 0);
+            ctx.lineTo(-4, 5);
+            ctx.closePath();
+            ctx.fill();
+        } else {
+            ctx.fillStyle = w.badgeColor;
+            ctx.beginPath();
+            ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // Intensity & Direction Labels
+        const dirText = w.direction > 0 ? "EAST →" : w.direction < 0 ? "← WEST" : "STEADY";
+        ctx.textAlign = "left";
+        ctx.fillStyle = w.badgeColor;
+        ctx.font = "bold 11px system-ui, sans-serif";
+        ctx.fillText(`WIND: ${w.label.toUpperCase()}`, boxX + 46, boxY + 20);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#f7dfb5";
+        ctx.font = "600 10.5px system-ui, sans-serif";
+        ctx.fillText(dirText, boxX + boxW - 14, boxY + 20);
+
+        // Wind Intensity Meter Track (Gentle / Moderate / Strong)
+        const barX = boxX + 46;
+        const barY = boxY + 29;
+        const barW = boxW - 60;
+        const barH = 8;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barW, barH, 4);
+        ctx.fill();
+
+        const barGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        barGrad.addColorStop(0, "#7de6da");
+        barGrad.addColorStop(0.55, "#f0b95b");
+        barGrad.addColorStop(1, "#f27844");
+        ctx.fillStyle = barGrad;
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, Math.max(4, barW * Math.min(1, w.intensity)), barH, 4);
+        ctx.fill();
+
+        // Threshold ticks at Gentle (34%) and Moderate (66%)
+        ctx.fillStyle = "rgba(20, 12, 7, 0.55)";
+        ctx.fillRect(barX + barW * 0.34, barY, 1.5, barH);
+        ctx.fillRect(barX + barW * 0.66, barY, 1.5, barH);
         ctx.restore();
     }
 

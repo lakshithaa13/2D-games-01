@@ -150,6 +150,7 @@ class LevelManager {
             hazards: (bp.hazards || []).map((h) => new E.Hazard(h)),
             gears: (bp.gears || []).map((g) => new window.RotatingGear(g)),
             checkpoints: (bp.checkpoints || []).map((cp) => new E.Checkpoint(cp)),
+            wind: window.DynamicWindSystem ? new window.DynamicWindSystem(bp.wind || {}) : null,
             tutorials: bp.tutorials || null,
             pillars: bp.pillars || [],
             environment: bp.environment || {},
@@ -570,9 +571,9 @@ class LevelManager {
                 palette: { skyTop: "#202330", skyMid: "#5b4232", skyLow: "#cb9c5e", beamColor: "rgba(130, 240, 232, 0.11)" },
                 spawn: { x: 46, y: 408 },
                 obelisk: { x: 882, y: 388, hidden: true, requireInteract: true, revealRadius: 150 },
-                exit: { x: 898, y: 122 },
+                exit: { x: 902, y: 122 },
                 checkpoints: [
-                    { id: "l3_cp1", x: 492, y: 374 }
+                    { id: "l3_cp1", x: 486, y: 374 }
                 ],
                 platforms: [
                     { x: 0, y: 454, w: 120, h: 86, style: "floor", kind: "permanent" },
@@ -582,16 +583,16 @@ class LevelManager {
                     { x: 760, y: 492, w: 200, h: 48, style: "floor", kind: "permanent" },
                     { x: 774, y: 416, w: 48, h: 16, oneWay: true, kind: "narrow" },
                     { x: 726, y: 242, w: 50, h: 16, oneWay: true, kind: "narrow" },
-                    { x: 874, y: 196, w: 86, h: 22, kind: "permanent" }
+                    { x: 882, y: 196, w: 78, h: 22, kind: "permanent" }
                 ],
                 unstablePlatforms: [
                     { x: 162, y: 440, w: 66, h: 16, oneWay: true },
                     { x: 356, y: 400, w: 64, h: 16, oneWay: true },
                     { x: 696, y: 424, w: 62, h: 16, oneWay: true },
-                    { x: 822, y: 292, w: 62, h: 16, oneWay: true }
+                    { x: 796, y: 292, w: 56, h: 16, oneWay: true }
                 ],
                 movingPlatforms: [
-                    { x: 602, y: 364, w: 72, h: 18, endX: 666, endY: 364, speed: 155, chronosFreeze: true, freezeToChannel: "gear3A", freezeInPlace: true, kind: "gear_controlled", oneWay: true },
+                    { x: 612, y: 364, w: 72, h: 18, endX: 672, endY: 364, speed: 155, chronosFreeze: true, freezeToChannel: "gear3A", freezeInPlace: true, kind: "gear_controlled", oneWay: true },
                     { x: 794, y: 232, w: 62, h: 18, endX: 794, endY: 188, speed: 125, chronosFreeze: true, freezeToChannel: "gear3B", freezeInPlace: true, kind: "gear_controlled", oneWay: true }
                 ],
                 chronosBridges: [],
@@ -599,17 +600,17 @@ class LevelManager {
                 sandGates: [],
                 shards: [
                     { x: 282, y: 374 },
-                    { x: 664, y: 320 },
-                    { x: 814, y: 452 }
+                    { x: 668, y: 320 },
+                    { x: 842, y: 454 }
                 ],
                 hazards: [
                     { x: 120, y: 516, w: 338, h: 24, kind: "sandpit" },
                     { x: 558, y: 516, w: 202, h: 24, kind: "sandpit" }
                 ],
                 gears: [
-                    { x: 556, y: 378, radius: 38, direction: "ccw", speed: 1.7, chronosFreeze: true, interactive: true, freezeDuration: 4.8, freezeChannel: "gear3A", solidDeck: true, interactRadius: 88 },
+                    { x: 572, y: 376, radius: 38, direction: "ccw", speed: 1.7, chronosFreeze: true, interactive: true, freezeDuration: 4.8, freezeChannel: "gear3A", solidDeck: true, interactRadius: 96 },
                     { x: 748, y: 184, radius: 30, direction: "cw", speed: 2.15, chronosFreeze: true, interactive: true, freezeDuration: 4.8, freezeChannel: "gear3B", interactRadius: 88 },
-                    { x: 654, y: 298, radius: 22, direction: "cw", speed: 2.6, chronosFreeze: true, freezeChannel: "gear3A" }
+                    { x: 658, y: 298, radius: 22, direction: "cw", speed: 2.6, chronosFreeze: true, freezeChannel: "gear3A" }
                 ],
                 pillars: [
                     { x: 14, y: 170, h: 284 },
@@ -682,6 +683,19 @@ class LevelManager {
                 name: "The Eroding Winds",
                 difficulty: "Hard",
                 hint: "Weight the upper sundial plate with the stone cube, pull the vault lever (E), and brave the Chronos bridge.",
+                wind: {
+                    enabled: true,
+                    baseMaxForce: 225,
+                    transitionDuration: 1.35,
+                    phases: [
+                        { tier: "gentle", direction: 1, duration: 5.5 },
+                        { tier: "moderate", direction: -1, duration: 6.0 },
+                        { tier: "strong", direction: 1, duration: 5.5 },
+                        { tier: "gentle", direction: -1, duration: 4.5 },
+                        { tier: "strong", direction: -1, duration: 5.0 },
+                        { tier: "moderate", direction: 1, duration: 5.5 }
+                    ]
+                },
                 movement: { preset: "vault" },
                 palette: { skyTop: "#2b1c26", skyMid: "#6f4134", skyLow: "#d9a05d", beamColor: "rgba(255, 214, 146, 0.13)" },
                 spawn: { x: 46, y: 444 },
@@ -692,9 +706,9 @@ class LevelManager {
                 ],
                 platforms: [
                     { x: 0, y: 492, w: 960, h: 48, style: "floor", kind: "permanent" },
-                    { x: 262, y: 420, w: 78, h: 18, oneWay: true, kind: "narrow" },
+                    { x: 276, y: 420, w: 78, h: 18, oneWay: true, kind: "narrow" },
                     { x: 20, y: 340, w: 236, h: 20, kind: "permanent" },
-                    { x: 242, y: 308, w: 14, h: 32, kind: "permanent" }, // Stone bumper preventing block fall
+                    { x: 244, y: 322, w: 12, h: 18, kind: "permanent" }, // Stone bumper preventing block fall
                     { x: 155, y: 268, w: 110, h: 18, oneWay: true, kind: "elevated" },
                     { x: 305, y: 206, w: 120, h: 18, kind: "elevated" },
                     { x: 678, y: 215, w: 270, h: 22, kind: "permanent" }
@@ -804,6 +818,17 @@ class LevelManager {
                 name: "The Last Obelisk",
                 difficulty: "Very Hard",
                 hint: "Master levers, stone weights, unstable tiles, and Chronos bridges to awaken the Last Obelisk.",
+                wind: {
+                    enabled: true,
+                    baseMaxForce: 240,
+                    transitionDuration: 1.25,
+                    phases: [
+                        { tier: "moderate", direction: -1, duration: 5.5 },
+                        { tier: "strong", direction: 1, duration: 5.0 },
+                        { tier: "gentle", direction: 1, duration: 4.5 },
+                        { tier: "strong", direction: -1, duration: 5.0 }
+                    ]
+                },
                 movement: { preset: "master" },
                 palette: { skyTop: "#191c2b", skyMid: "#5b3634", skyLow: "#d99d56", beamColor: "rgba(110, 238, 228, 0.14)" },
                 spawn: { x: 46, y: 444 },
