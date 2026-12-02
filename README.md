@@ -12,7 +12,7 @@ An illustrated 2D puzzle-platformer set across five ancient desert temple chambe
 | **II** | The Spinning Chambers | Medium | Dual rotating gear locks, sequential levers (`I` & `II`), Sand Gate, unstable slab shortcut |
 | **III** | The Shattered Path | Medium-Hard | 2.0s collapsing sandstone tiles, dual gear bridges, patrolling `scarab` sentinel, Hidden Obelisk, Time Shards & bonus Sun Relics |
 | **IV** | The Eroding Winds | Hard | Dynamic desert winds (`Gentle`, `Moderate`, `Strong`), pushable Stone Cube & plate, Wind Vent updraft, Sun Relics, dual Obelisks (`I` & `II`) |
-| **V** | The Last Obelisk | Very Hard | Multi-stage eclipse finale (`Stage I`–`III`) with Chronos Bridges, 2.0s slabs, blade & sentinel patrols, Wind Vent, Grand Seal Vault, East Lift, 4 Shards, 3 Relics & Final Victory screen |
+| **V** | The Last Obelisk | Very Hard | Multi-stage eclipse finale (`Stage I`–`III`) with Chronos Bridges, 2.0s slabs, steady abyss ferry, patrolling `scarab`, Wind Vent, Grand Seal Vault, East Lift, 4 Shards, 3 Relics & Final Victory screen |
 
 ---
 

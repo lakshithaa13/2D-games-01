@@ -966,17 +966,17 @@ class LevelManager {
                 }
             },
 
-            // LEVEL 5: THE LAST OBELISK – VERY HARD
+            // LEVEL 5: THE LAST OBELISK – MODERATELY CHALLENGING FINALE
             {
                 roman: "V",
                 name: "The Last Obelisk",
                 difficulty: "Very Hard",
                 hint: "Stage I: Pull Lever I (E) & cross Chronos Bridge. Stage II: Weight the Grand Seal. Stage III: Claim 4 Shards & awaken The Last Obelisk (E)!",
                 tutorials: [
-                    { when: "stage1", text: "Stage I: Ride the abyss ferry & unstable tiles, grab Shard 1–2, and pull Lever I (E) on the West Spire!" },
+                    { when: "stage1", text: "Stage I: Ride the abyss ferry for Shard 1, climb West Spire for Shard 2 & pull Lever I (E)!" },
                     { when: "chronosBridge", text: "Stage I Complete! Trigger Chronos Pulse (Shift/F) to solidify the sky bridge into Stage II." },
-                    { when: "stage2", text: "Stage II: Touch the Checkpoint, evade the Storm Wisp, and push the stone cube onto the Grand Seal plate!" },
-                    { when: "stage3Vault", text: "Stage III: Drop to East Floor through the open Sand Gate for Shard 4, then board the powered East Lift!" },
+                    { when: "stage2", text: "Stage II: Touch the Checkpoint, grab Shard 3, and push the stone cube onto the Grand Seal plate!" },
+                    { when: "stage3Vault", text: "Stage III: Drop to East Floor through the open Sand Gate for Shard 4, then ride the East Lift up!" },
                     { when: "awakenLast", text: "Final Objective: Stand before The Last Obelisk on the Summit and press E to unlock the Final Exit!" },
                     { when: "exit", text: "The Last Obelisk awakens! Step through the Final Exit Archway to complete the expedition!" }
                 ],
@@ -989,46 +989,55 @@ class LevelManager {
                 ],
                 wind: {
                     enabled: true,
-                    baseMaxForce: 240,
-                    transitionDuration: 1.25,
+                    baseMaxForce: 165,
+                    transitionDuration: 1.85,
                     phases: [
-                        { tier: "moderate", direction: -1, duration: 5.5 },
-                        { tier: "strong", direction: 1, duration: 5.0 },
-                        { tier: "gentle", direction: 1, duration: 4.5 },
-                        { tier: "strong", direction: -1, duration: 5.0 }
+                        { tier: "gentle", direction: -1, duration: 6.5 },
+                        { tier: "moderate", direction: 1, duration: 6.0 },
+                        { tier: "gentle", direction: 1, duration: 6.0 },
+                        { tier: "moderate", direction: -1, duration: 5.5 }
                     ]
                 },
-                movement: { preset: "master" },
+                movement: {
+                    preset: "master",
+                    maxSpeed: 256,
+                    airAcceleration: 1300,
+                    gravity: 1440,
+                    fallGravityMultiplier: 1.1,
+                    lowJumpGravityMultiplier: 1.4,
+                    jumpVelocity: -576,
+                    coyoteTime: 0.13,
+                    jumpBufferTime: 0.14
+                },
                 palette: { skyTop: "#131426", skyMid: "#4d2738", skyLow: "#e29d52", beamColor: "rgba(110, 238, 228, 0.16)" },
                 spawn: { x: 46, y: 444 },
-                obelisk: { x: 822, y: 121, requireInteract: true, requiredShards: 4, label: "LAST" },
-                exit: { x: 896, y: 151 },
+                obelisk: { x: 832, y: 121, requireInteract: true, requiredShards: 4, label: "LAST" },
+                exit: { x: 902, y: 151 },
                 checkpoints: [
                     { id: "l5_cp1", x: 418, y: 186 }
                 ],
                 platforms: [
-                    { x: 0, y: 492, w: 260, h: 48, style: "floor", kind: "permanent" },
-                    { x: 700, y: 492, w: 260, h: 48, style: "floor", kind: "permanent" },
-                    { x: 20, y: 406, w: 82, h: 18, oneWay: true, kind: "narrow" },
-                    { x: 136, y: 332, w: 116, h: 18, oneWay: true, kind: "elevated" },
-                    { x: 18, y: 252, w: 148, h: 20, kind: "permanent" },
+                    { x: 0, y: 492, w: 270, h: 48, style: "floor", kind: "permanent" },
+                    { x: 620, y: 492, w: 340, h: 48, style: "floor", kind: "permanent" },
+                    { x: 24, y: 410, w: 98, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 146, y: 336, w: 126, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 18, y: 252, w: 160, h: 20, kind: "permanent" },
                     { x: 342, y: 230, w: 252, h: 22, kind: "permanent" },
                     { x: 580, y: 198, w: 14, h: 32, kind: "permanent" }, // Stone bumper keeping block on plate
-                    { x: 652, y: 360, w: 54, h: 16, oneWay: true, kind: "narrow" },
-                    { x: 814, y: 225, w: 140, h: 22, kind: "permanent" }
+                    { x: 600, y: 418, w: 78, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 822, y: 225, w: 136, h: 22, kind: "permanent" }
                 ],
                 unstablePlatforms: [
-                    { x: 175, y: 440, w: 66, h: 16, oneWay: true },
-                    { x: 252, y: 386, w: 64, h: 16, oneWay: true },
-                    { x: 616, y: 294, w: 60, h: 16, oneWay: true }
+                    { x: 168, y: 438, w: 88, h: 16, oneWay: true },
+                    { x: 604, y: 334, w: 88, h: 16, oneWay: true }
                 ],
                 movingPlatforms: [
-                    { x: 278, y: 468, w: 104, h: 18, endX: 576, endY: 468, speed: 96, chronosFreeze: true, kind: "moving" },
-                    { x: 710, y: 432, w: 94, h: 18, endX: 710, endY: 232, speed: 94, requiresChannel: "eastLift", chronosFreeze: true, freezeToChannel: "gear5B", freezeInPlace: true, kind: "gear_controlled", oneWay: true }
+                    { x: 278, y: 468, w: 118, h: 18, endX: 500, endY: 468, speed: 78, chronosFreeze: true, kind: "moving" },
+                    { x: 698, y: 428, w: 98, h: 18, endX: 698, endY: 228, speed: 74, requiresChannel: "eastLift", chronosFreeze: true, freezeToChannel: "gear5B", freezeInPlace: true, kind: "gear_controlled", oneWay: true }
                 ],
                 chronosBridges: [
-                    { x: 184, y: 244, w: 140, h: 16 },
-                    { x: 606, y: 236, w: 92, h: 16 }
+                    { x: 182, y: 242, w: 150, h: 16 },
+                    { x: 604, y: 236, w: 86, h: 16 }
                 ],
                 levers: [
                     { x: 46, y: 216, channel: "eastLift", label: "I" }
@@ -1040,34 +1049,32 @@ class LevelManager {
                     { x: 518, y: 220, channel: "grandSeal", latch: false }
                 ],
                 sandGates: [
-                    { x: 735, y: 382, w: 22, h: 110, channel: "grandSeal", chronosLock: true }
+                    { x: 804, y: 382, w: 22, h: 110, channel: "grandSeal", chronosLock: true }
                 ],
                 shards: [
-                    { x: 468, y: 416 },
-                    { x: 116, y: 210 },
+                    { x: 468, y: 424 },
+                    { x: 118, y: 210 },
                     { x: 454, y: 184 },
-                    { x: 866, y: 446 }
+                    { x: 874, y: 446 }
                 ],
                 relics: [
-                    { x: 52, y: 368, value: 120 },
+                    { x: 56, y: 372, value: 120 },
                     { x: 504, y: 164, value: 120 },
-                    { x: 920, y: 448, value: 120 }
+                    { x: 924, y: 448, value: 120 }
                 ],
                 hazards: [
-                    { x: 260, y: 516, w: 440, h: 24, kind: "sandpit" },
-                    { x: 424, y: 388, w: 22, h: 22, endX: 424, endY: 442, speed: 58, spinSpeed: 7.4, kind: "blade", chronosFreeze: true }
+                    { x: 270, y: 516, w: 350, h: 24, kind: "sandpit" }
                 ],
                 windVents: [
-                    { x: 786, y: 360, w: 42, h: 132, maxLiftVy: -275 }
+                    { x: 636, y: 356, w: 42, h: 136, maxLiftVy: -265 }
                 ],
                 enemies: [
-                    { x: 460, y: 158, patrolMinX: 356, patrolMaxX: 564, speed: 62, direction: -1, hover: true, kind: "wisp" },
-                    { x: 826, y: 470, patrolMinX: 772, patrolMaxX: 938, speed: 68, direction: 1, kind: "scarab" }
+                    { x: 860, y: 470, patrolMinX: 830, patrolMaxX: 938, speed: 38, direction: 1, aggroRange: 76, kind: "scarab" }
                 ],
                 gears: [
-                    { x: 468, y: 315, radius: 54, direction: "cw", speed: 0.78, chronosFreeze: true, interactive: true, freezeDuration: 4.5 },
-                    { x: 757, y: 230, radius: 38, direction: "ccw", speed: 1.45, requiresChannel: "eastLift", chronosFreeze: true, interactive: true, interactRadius: 88, freezeChannel: "gear5B", freezeDuration: 5.0 },
-                    { x: 746, y: 356, radius: 28, direction: "cw", speed: 1.45, requiresChannel: "grandSeal", chronosFreeze: true }
+                    { x: 468, y: 315, radius: 50, direction: "cw", speed: 0.65, chronosFreeze: true, interactive: true, freezeDuration: 5.5 },
+                    { x: 747, y: 216, radius: 34, direction: "ccw", speed: 1.05, requiresChannel: "eastLift", chronosFreeze: true, interactive: true, interactRadius: 105, freezeChannel: "gear5B", freezeDuration: 6.5 },
+                    { x: 815, y: 356, radius: 26, direction: "cw", speed: 1.15, requiresChannel: "grandSeal", chronosFreeze: true }
                 ],
                 pillars: [
                     { x: 10, y: 120, h: 372 },
@@ -1107,13 +1114,13 @@ class LevelManager {
                     ],
                     brokenStructures: [
                         { x: 222, y: 472, w: 46, h: 22, angle: 0.1 },
-                        { x: 682, y: 472, w: 46, h: 22, angle: -0.1 },
+                        { x: 642, y: 472, w: 46, h: 22, angle: -0.1 },
                         { x: 344, y: 208, w: 34, h: 22, angle: -0.04 }
                     ],
                     mechanicals: [
                         { kind: "astrolabe", x: 468, y: 315, r: 74 },
-                        { kind: "chain", x: 757, y: 165, h: 245 },
-                        { kind: "conduit", x: 735, y: 342, w: 22, h: 42 }
+                        { kind: "chain", x: 747, y: 150, h: 235 },
+                        { kind: "conduit", x: 804, y: 342, w: 22, h: 42 }
                     ],
                     inscriptions: [
                         { kind: "sundial", x: 468, y: 315, r: 46, glow: true },
@@ -1122,7 +1129,7 @@ class LevelManager {
                     ],
                     midPillars: [
                         { x: 226, y: 235, w: 28, h: 257, broken: true },
-                        { x: 706, y: 235, w: 28, h: 257, broken: true }
+                        { x: 688, y: 235, w: 28, h: 257, broken: true }
                     ],
                     sandDrifts: [
                         { x: 0, y: 494, w: 112, h: 18 },
