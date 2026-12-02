@@ -658,71 +658,71 @@ class LevelManager {
                 }
             },
 
-            // LEVEL 3: THE SHATTERED PATH – MEDIUM-HARD
+            // LEVEL 3: THE SHATTERED PATH – MODERATE
             {
                 roman: "III",
                 name: "The Shattered Path",
                 difficulty: "Medium-Hard",
-                hint: "Cross 2s cracked slabs, time both rotating gear bridges (E), and awaken the Hidden Obelisk below.",
+                hint: "Cross unstable slabs calmly, freeze both gears (E), evade the Sand Scarab, and awaken the Hidden Obelisk below.",
                 tutorials: [
-                    { when: "unstable", text: "Unstable sandstone slabs crack & collapse in 2.0s — leap briskly onto narrow ruins!" },
-                    { when: "checkpoint", text: "Checkpoint touched! Jump onto Gear I or press E to lock the spinning bridge ahead." },
-                    { when: "gear1", text: "Time E near Gear I to freeze the moving sandstone bridge across the chasm." },
-                    { when: "cross1", text: "Cross the locked gear bridge, grab Shard 2, then descend into the sunken ruins!" },
-                    { when: "hidden", text: "Evade or freeze (Shift/F) the Sand Sentinels, gather Shard 3, and unveil the Hidden Obelisk!" },
-                    { when: "awaken", text: "Hidden Obelisk uncovered! Stand close and press E to awaken it and unseal the Exit." },
-                    { when: "gear2", text: "Climb back up over the 2s slab and freeze Gear II with E to ride up to the Exit!" },
-                    { when: "exit", text: "Obelisk awakened! Cross onto the high temple terrace and step into the Exit Archway." }
+                    { when: "unstable", text: "Unstable sandstone slabs crack & collapse in 2.0s — step across cleanly onto the safe ledges!" },
+                    { when: "checkpoint", text: "Checkpoint reached! Stand near Gear I and press E to lock the moving bridge ahead." },
+                    { when: "gear1", text: "Press E near Gear I to freeze the bridge across the chasm." },
+                    { when: "cross1", text: "Bridge locked! Grab Shard 2 and step onto the safe eastern ledge." },
+                    { when: "hidden", text: "Drop to the sunken ruins, freeze (Shift/F) or hop over the Scarab, grab Shard 3, and unveil the Obelisk!" },
+                    { when: "awaken", text: "Hidden Obelisk uncovered! Press E nearby to awaken it and open the Exit." },
+                    { when: "gear2", text: "Climb the wide ledges and press E near Gear II to stabilize Lift II up to the Exit!" },
+                    { when: "exit", text: "Obelisk awakened! Step onto the Exit Terrace and enter the glowing Archway." }
                 ],
                 movement: { preset: "agile" },
                 palette: { skyTop: "#202330", skyMid: "#5b4232", skyLow: "#cb9c5e", beamColor: "rgba(130, 240, 232, 0.11)" },
-                spawn: { x: 46, y: 408 },
-                obelisk: { x: 882, y: 388, hidden: true, requireInteract: true, revealRadius: 150 },
-                exit: { x: 902, y: 122 },
+                spawn: { x: 52, y: 408 },
+                obelisk: { x: 882, y: 388, hidden: true, requireInteract: true, revealRadius: 170 },
+                exit: { x: 900, y: 130 },
                 checkpoints: [
-                    { id: "l3_cp1", x: 486, y: 374 }
+                    { id: "l3_cp1", x: 492, y: 374 }
                 ],
                 platforms: [
-                    { x: 0, y: 454, w: 120, h: 86, style: "floor", kind: "permanent" },
-                    { x: 268, y: 418, w: 50, h: 16, oneWay: true, kind: "narrow" },
-                    { x: 458, y: 418, w: 100, h: 122, style: "floor", kind: "permanent" },
-                    { x: 748, y: 344, w: 50, h: 16, oneWay: true, kind: "narrow" },
-                    { x: 760, y: 492, w: 200, h: 48, style: "floor", kind: "permanent" },
-                    { x: 774, y: 416, w: 48, h: 16, oneWay: true, kind: "narrow" },
-                    { x: 726, y: 242, w: 50, h: 16, oneWay: true, kind: "narrow" },
-                    { x: 882, y: 196, w: 78, h: 22, kind: "permanent" }
+                    { x: 0, y: 454, w: 165, h: 86, style: "floor", kind: "permanent" },
+                    { x: 332, y: 418, w: 92, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 456, y: 418, w: 128, h: 122, style: "floor", kind: "permanent" },
+                    { x: 766, y: 378, w: 98, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 680, y: 492, w: 280, h: 48, style: "floor", kind: "permanent" },
+                    { x: 694, y: 432, w: 74, h: 16, oneWay: true, kind: "narrow" },
+                    { x: 750, y: 262, w: 84, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 876, y: 204, w: 84, h: 22, kind: "permanent" }
                 ],
                 unstablePlatforms: [
-                    { x: 162, y: 440, w: 66, h: 16, oneWay: true },
-                    { x: 356, y: 400, w: 64, h: 16, oneWay: true },
-                    { x: 696, y: 424, w: 62, h: 16, oneWay: true },
-                    { x: 796, y: 292, w: 56, h: 16, oneWay: true }
+                    { x: 205, y: 438, w: 92, h: 16, oneWay: true },
+                    { x: 678, y: 318, w: 86, h: 16, oneWay: true }
                 ],
                 movingPlatforms: [
-                    { x: 612, y: 364, w: 72, h: 18, endX: 672, endY: 364, speed: 155, chronosFreeze: true, freezeToChannel: "gear3A", freezeInPlace: true, kind: "gear_controlled", oneWay: true },
-                    { x: 794, y: 232, w: 62, h: 18, endX: 794, endY: 188, speed: 125, chronosFreeze: true, freezeToChannel: "gear3B", freezeInPlace: true, kind: "gear_controlled", oneWay: true }
+                    { x: 618, y: 378, w: 94, h: 18, endX: 660, endY: 378, speed: 95, chronosFreeze: true, freezeToChannel: "gear3A", freezeInPlace: true, kind: "gear_controlled", oneWay: true },
+                    { x: 794, y: 248, w: 72, h: 18, endX: 794, endY: 204, speed: 78, chronosFreeze: true, freezeToChannel: "gear3B", freezeInPlace: true, kind: "gear_controlled", oneWay: true }
                 ],
                 chronosBridges: [],
                 pressurePlates: [],
                 sandGates: [],
                 shards: [
-                    { x: 282, y: 374 },
-                    { x: 668, y: 320 },
-                    { x: 842, y: 454 }
+                    { x: 368, y: 374 },
+                    { x: 684, y: 332 },
+                    { x: 840, y: 454 }
+                ],
+                relics: [
+                    { x: 828, y: 342, value: 100 },
+                    { x: 768, y: 226, value: 100 }
                 ],
                 hazards: [
-                    { x: 120, y: 516, w: 338, h: 24, kind: "sandpit" },
-                    { x: 558, y: 516, w: 202, h: 24, kind: "sandpit" },
-                    { x: 706, y: 386, w: 22, h: 22, endX: 816, endY: 386, speed: 62, spinSpeed: 6.4, kind: "blade", chronosFreeze: true }
+                    { x: 165, y: 516, w: 291, h: 24, kind: "sandpit" },
+                    { x: 584, y: 516, w: 96, h: 24, kind: "sandpit" }
                 ],
                 enemies: [
-                    { x: 850, y: 470, patrolMinX: 764, patrolMaxX: 874, speed: 46, direction: -1, kind: "scarab" },
-                    { x: 616, y: 246, patrolMinX: 558, patrolMaxX: 696, speed: 62, direction: 1, hover: true, kind: "wisp" }
+                    { x: 775, y: 470, patrolMinX: 696, patrolMaxX: 836, speed: 38, direction: 1, aggroRange: 95, kind: "scarab" }
                 ],
                 gears: [
-                    { x: 572, y: 376, radius: 38, direction: "ccw", speed: 1.7, chronosFreeze: true, interactive: true, freezeDuration: 4.8, freezeChannel: "gear3A", solidDeck: true, interactRadius: 96 },
-                    { x: 748, y: 184, radius: 30, direction: "cw", speed: 2.15, chronosFreeze: true, interactive: true, freezeDuration: 4.8, freezeChannel: "gear3B", interactRadius: 88 },
-                    { x: 658, y: 298, radius: 22, direction: "cw", speed: 2.6, chronosFreeze: true, freezeChannel: "gear3A" }
+                    { x: 586, y: 384, radius: 36, direction: "ccw", speed: 1.15, chronosFreeze: true, interactive: true, freezeDuration: 6.5, freezeChannel: "gear3A", solidDeck: true, interactRadius: 105 },
+                    { x: 716, y: 214, radius: 30, direction: "cw", speed: 1.35, chronosFreeze: true, interactive: true, freezeDuration: 6.5, freezeChannel: "gear3B", interactRadius: 105 },
+                    { x: 658, y: 298, radius: 22, direction: "cw", speed: 1.8, chronosFreeze: true, freezeChannel: "gear3A" }
                 ],
                 pillars: [
                     { x: 14, y: 170, h: 284 },
@@ -750,7 +750,7 @@ class LevelManager {
                         }
                     ],
                     templeWalls: [
-                        { x: 760, y: 196, w: 196, h: 296, archCount: 1, topColor: "#855230", bottomColor: "#3f2211" }
+                        { x: 760, y: 204, w: 196, h: 288, archCount: 1, topColor: "#855230", bottomColor: "#3f2211" }
                     ],
                     monoliths: [
                         { x: 422, y: 185, w: 72, h: 233, taper: 0.76, runeColor: "rgba(92, 232, 222, 0.58)" },
@@ -760,27 +760,27 @@ class LevelManager {
                         { x: 32, y: 394, w: 74, h: 60, steps: 5, dir: "right" }
                     ],
                     brokenStructures: [
-                        { x: 108, y: 444, w: 38, h: 22, angle: 0.16 },
-                        { x: 438, y: 408, w: 42, h: 22, angle: -0.14 },
-                        { x: 728, y: 472, w: 46, h: 24, angle: 0.12 },
-                        { x: 850, y: 212, w: 40, h: 20, angle: -0.09 }
+                        { x: 112, y: 444, w: 38, h: 22, angle: 0.14 },
+                        { x: 460, y: 408, w: 42, h: 22, angle: -0.1 },
+                        { x: 700, y: 472, w: 46, h: 24, angle: 0.1 },
+                        { x: 858, y: 218, w: 36, h: 20, angle: -0.08 }
                     ],
                     mechanicals: [
-                        { kind: "astrolabe", x: 556, y: 378, r: 54 },
-                        { kind: "chain", x: 748, y: 110, h: 74 },
-                        { kind: "chain", x: 825, y: 110, h: 90 }
+                        { kind: "astrolabe", x: 586, y: 384, r: 54 },
+                        { kind: "chain", x: 716, y: 110, h: 104 },
+                        { kind: "chain", x: 830, y: 110, h: 94 }
                     ],
                     inscriptions: [
-                        { kind: "frieze", x: 768, y: 356, count: 3, glow: true }
+                        { kind: "frieze", x: 768, y: 344, count: 3, glow: true }
                     ],
                     midPillars: [
                         { x: 128, y: 332, w: 28, h: 192, broken: true },
-                        { x: 696, y: 205, w: 28, h: 287, broken: true }
+                        { x: 680, y: 204, w: 28, h: 288, broken: true }
                     ],
                     sandDrifts: [
                         { x: 0, y: 456, w: 105, h: 16 },
                         { x: 460, y: 420, w: 84, h: 14 },
-                        { x: 765, y: 494, w: 190, h: 18 }
+                        { x: 686, y: 494, w: 190, h: 18 }
                     ],
                     foregroundRocks: [
                         { x: 2, y: 434, w: 32, h: 20 },

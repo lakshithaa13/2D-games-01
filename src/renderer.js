@@ -1407,14 +1407,14 @@ class IllustratedRenderer {
 
             let key = "unstable";
             if (level.obelisk.awakened) {
-                key = py < 260 ? "exit" : (gear2Frozen ? "exit" : "gear2");
+                key = py < 235 ? "exit" : (gear2Frozen ? "exit" : "gear2");
             } else if (level.obelisk.discovered && allShards) {
                 key = "awaken";
-            } else if (px >= 700 && py > 370) {
+            } else if (px >= 675 && py > 400) {
                 key = "hidden";
-            } else if (px >= 450 && py > 280) {
+            } else if (px >= 530 && py > 290) {
                 key = gear1Frozen ? "cross1" : "gear1";
-            } else if (px >= 430) {
+            } else if (px >= 445) {
                 key = "checkpoint";
             }
             const entry = level.tutorials.find((t) => t.when === key);
