@@ -1,47 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
   <defs>
-    <radialGradient id="brassFace" cx="38%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#ffe7a3"/>
-      <stop offset="45%" stop-color="#d79b3c"/>
-      <stop offset="82%" stop-color="#96611e"/>
-      <stop offset="100%" stop-color="#5d390e"/>
+    <radialGradient id="bronzeFace" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#fff0b8"/>
+      <stop offset="32%" stop-color="#dfa243"/>
+      <stop offset="72%" stop-color="#9b631e"/>
+      <stop offset="100%" stop-color="#53310a"/>
     </radialGradient>
-    <radialGradient id="brassInner" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#523210"/>
-      <stop offset="70%" stop-color="#7c4e19"/>
-      <stop offset="100%" stop-color="#c3872e"/>
+    <radialGradient id="bronzeRecess" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#3f2409"/>
+      <stop offset="68%" stop-color="#6b4013"/>
+      <stop offset="100%" stop-color="#a86d24"/>
+    </radialGradient>
+    <linearGradient id="rimHighlight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff5cc" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#5d360c" stop-opacity="0.25"/>
+    </linearGradient>
+    <radialGradient id="coreJewel" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#d8ffff"/>
+      <stop offset="45%" stop-color="#4de0d8"/>
+      <stop offset="100%" stop-color="#176d6e"/>
     </radialGradient>
   </defs>
 
-  <g transform="translate(80,80)">
-    <!-- Outer Gear Teeth (12) -->
-    <g fill="url(#brassFace)" stroke="#5b370d" stroke-width="1.5">
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(0)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(30)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(60)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(90)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(120)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(150)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(180)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(210)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(240)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(270)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(300)"/>
-      <rect x="-10" y="-74" width="20" height="18" rx="3" transform="rotate(330)"/>
+  <g transform="translate(90,90)">
+    <!-- 12 Beveled Ancient Bronze Teeth -->
+    <g fill="url(#bronzeFace)" stroke="#442707" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(0)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(30)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(60)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(90)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(120)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(150)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(180)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(210)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(240)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(270)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(300)"/>
+      <path d="M-9 -64 L-7 -82 L7 -82 L9 -64 Z" transform="rotate(330)"/>
     </g>
 
-    <!-- Rim -->
-    <circle cx="0" cy="0" r="60" fill="url(#brassFace)" stroke="#4f2f0b" stroke-width="2"/>
-    <circle cx="0" cy="0" r="46" fill="url(#brassInner)"/>
+    <!-- Outer Bronze Rim -->
+    <circle cx="0" cy="0" r="66" fill="url(#bronzeFace)" stroke="#3e2206" stroke-width="2.2"/>
+    <circle cx="0" cy="0" r="59" fill="none" stroke="url(#rimHighlight)" stroke-width="2"/>
+    <circle cx="0" cy="0" r="52" fill="url(#bronzeRecess)" stroke="#462809" stroke-width="1.8"/>
 
-    <!-- Spokes -->
-    <g fill="url(#brassFace)">
-      <rect x="-7" y="-48" width="14" height="96" rx="3"/>
-      <rect x="-48" y="-7" width="96" height="14" rx="3"/>
+    <!-- Engraved Sun-Dial Tick Ring -->
+    <circle cx="0" cy="0" r="56" fill="none" stroke="#512f0a" stroke-width="1.2" stroke-dasharray="3 6.2"/>
+
+    <!-- 6 Illustrated Spokes -->
+    <g fill="url(#bronzeFace)" stroke="#422507" stroke-width="1.6">
+      <rect x="-6.5" y="-53" width="13" height="106" rx="3" transform="rotate(0)"/>
+      <rect x="-6.5" y="-53" width="13" height="106" rx="3" transform="rotate(60)"/>
+      <rect x="-6.5" y="-53" width="13" height="106" rx="3" transform="rotate(120)"/>
     </g>
 
-    <!-- Center Hub & Sun Jewel -->
-    <circle cx="0" cy="0" r="20" fill="url(#brassFace)" stroke="#5b370d" stroke-width="2"/>
-    <circle cx="0" cy="0" r="8" fill="#5ce8de" stroke="#ffe7a3" stroke-width="2"/>
+    <!-- Bronze Rivets Around Rim -->
+    <g fill="#ffe5a3" stroke="#53310a" stroke-width="1">
+      <circle cx="0" cy="-58" r="2.6" transform="rotate(0)"/>
+      <circle cx="0" cy="-58" r="2.6" transform="rotate(60)"/>
+      <circle cx="0" cy="-58" r="2.6" transform="rotate(120)"/>
+      <circle cx="0" cy="-58" r="2.6" transform="rotate(180)"/>
+      <circle cx="0" cy="-58" r="2.6" transform="rotate(240)"/>
+      <circle cx="0" cy="-58" r="2.6" transform="rotate(300)"/>
+    </g>
+
+    <!-- Center Hub & Chronos Sun Jewel -->
+    <circle cx="0" cy="0" r="22" fill="url(#bronzeFace)" stroke="#3e2206" stroke-width="2"/>
+    <circle cx="0" cy="0" r="15" fill="none" stroke="#fff0b8" stroke-width="1.2" opacity="0.55"/>
+    <circle cx="0" cy="0" r="9.5" fill="url(#coreJewel)" stroke="#ffe5a3" stroke-width="2"/>
   </g>
 </svg>

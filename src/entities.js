@@ -250,33 +250,6 @@ class Hazard {
     }
 }
 
-class GearProp {
-    constructor({ x, y, radius = 44, speed = 0.85, requiresChannel = null, chronosFreeze = true, freezeChannel = null }) {
-        this.x = x;
-        this.y = y;
-        this.radius = radius;
-        this.speed = speed;
-        this.requiresChannel = requiresChannel;
-        this.chronosFreeze = chronosFreeze;
-        this.freezeChannel = freezeChannel;
-        this.angle = 0;
-        this.frozen = false;
-    }
-
-    update(dt, chronosActive, channels) {
-        if (this.requiresChannel && !channels.has(this.requiresChannel)) {
-            this.frozen = true;
-            return;
-        }
-        if ((this.chronosFreeze && chronosActive) || (this.freezeChannel && channels.has(this.freezeChannel))) {
-            this.frozen = true;
-            return;
-        }
-        this.frozen = false;
-        this.angle += this.speed * dt;
-    }
-}
-
 class GearLockPedestal {
     constructor({ x, y, channel, duration = 5.0 }) {
         this.x = x;
@@ -396,7 +369,6 @@ window.GameEntities = {
     StoneBlock,
     TimeShard,
     Hazard,
-    GearProp,
     GearLockPedestal,
     Checkpoint,
     ExitPortal,

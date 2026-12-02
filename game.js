@@ -361,7 +361,18 @@ class Game {
             }
         }
 
-        // 2. Update mechanisms (gates, bridges, moving platforms, decorative gears)
+        // 2. Update rotating gears (including direct E-key interaction) & channel propagation
+        for (const gear of lvl.gears) {
+            const interacted = gear.update(dt, this.chronos.active, this.channels, lvl.player, this.input, this.audio, this.particles);
+            if (interacted) {
+                lvl.player.animController.triggerInteract();
+            }
+            if (gear.freezeTimer > 0 && gear.freezeChannel) {
+                this.channels.add(gear.freezeChannel);
+            }
+        }
+
+        // 3. Update mechanisms (gates, bridges, moving & unstable platforms)
         for (const gate of lvl.sandGates) {
             gate.update(dt, this.channels, this.chronos.active);
         }
@@ -374,15 +385,14 @@ class Game {
         for (const up of lvl.unstablePlatforms || []) {
             up.update(dt, lvl.player, this.chronos.active, this.particles);
         }
-        for (const gear of lvl.gears) {
-            gear.update(dt, this.chronos.active, this.channels);
-        }
 
-        // 3. Collect all active solids
+        // 4. Collect all active solids (including any solid gear boarding decks)
+        const gearDecks = lvl.gears.filter((g) => g.deck).map((g) => g.deck);
         const solids = [
             ...lvl.platforms,
             ...(lvl.unstablePlatforms || []),
             ...lvl.movingPlatforms,
+            ...gearDecks,
             ...lvl.chronosBridges,
             ...lvl.sandGates,
             ...lvl.stoneBlocks

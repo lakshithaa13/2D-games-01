@@ -148,7 +148,7 @@ class LevelManager {
             stoneBlocks: (bp.stoneBlocks || []).map((b) => new E.StoneBlock(b)),
             shards: bp.shards.map((s) => new E.TimeShard(s)),
             hazards: (bp.hazards || []).map((h) => new E.Hazard(h)),
-            gears: (bp.gears || []).map((g) => new E.GearProp(g)),
+            gears: (bp.gears || []).map((g) => new window.RotatingGear(g)),
             checkpoints: (bp.checkpoints || []).map((cp) => new E.Checkpoint(cp)),
             tutorials: bp.tutorials || null,
             pillars: bp.pillars || [],
@@ -329,7 +329,7 @@ class LevelManager {
                     { x: 430, y: 514, w: 230, h: 26, kind: "sandpit" }
                 ],
                 gears: [
-                    { x: 546, y: 396, radius: 58, speed: 1.45, freezeChannel: "freezeGear1", chronosFreeze: true }
+                    { x: 546, y: 396, radius: 58, direction: "cw", speed: 1.45, freezeChannel: "freezeGear1", chronosFreeze: true, freezeDuration: 5.5 }
                 ],
                 pillars: [
                     { x: 26, y: 175, h: 317 },
@@ -444,9 +444,9 @@ class LevelManager {
                     { x: 320, y: 516, w: 290, h: 24, kind: "sandpit" }
                 ],
                 gears: [
-                    { x: 683, y: 235, radius: 44, speed: 1.05, requiresChannel: "liftA", chronosFreeze: true },
-                    { x: 740, y: 278, radius: 28, speed: -1.65, requiresChannel: "liftA", chronosFreeze: true },
-                    { x: 465, y: 500, radius: 38, speed: 0.8, chronosFreeze: true }
+                    { x: 683, y: 235, radius: 44, direction: "cw", speed: 1.05, requiresChannel: "liftA", chronosFreeze: true },
+                    { x: 740, y: 278, radius: 28, direction: "ccw", speed: 1.65, requiresChannel: "liftA", chronosFreeze: true },
+                    { x: 465, y: 500, radius: 38, direction: "ccw", speed: 1.15, chronosFreeze: true, interactive: true, freezeDuration: 4.5 }
                 ],
                 pillars: [
                     { x: 18, y: 170, h: 322 },
@@ -556,8 +556,8 @@ class LevelManager {
                     { x: 555, y: 516, w: 185, h: 24, kind: "sandpit" }
                 ],
                 gears: [
-                    { x: 480, y: 380, radius: 42, speed: 0.75, chronosFreeze: true },
-                    { x: 771, y: 358, radius: 30, speed: -1.1, requiresChannel: "vaultGate", chronosFreeze: true }
+                    { x: 480, y: 380, radius: 42, direction: "ccw", speed: 1.2, chronosFreeze: true, interactive: true, freezeDuration: 4.2, solidDeck: true },
+                    { x: 771, y: 358, radius: 30, direction: "cw", speed: 1.15, requiresChannel: "vaultGate", chronosFreeze: true }
                 ],
                 pillars: [
                     { x: 16, y: 170, h: 322 },
@@ -604,7 +604,7 @@ class LevelManager {
                         { kind: "chain", x: 771, y: 215, h: 145 }
                     ],
                     inscriptions: [
-                        { kind: "frieze", x: 762, y: 232, count: 3, glow: true }
+                        { kind: "frieze", x: 754, y: 228, count: 2, glow: true }
                     ],
                     midPillars: [
                         { x: 174, y: 325, w: 28, h: 167, broken: true },
@@ -675,8 +675,8 @@ class LevelManager {
                     { x: 365, y: 480, w: 175, h: 12, kind: "spikes" }
                 ],
                 gears: [
-                    { x: 611, y: 230, radius: 42, speed: 0.9, requiresChannel: "liftB", chronosFreeze: true },
-                    { x: 631, y: 360, radius: 32, speed: -1.1, requiresChannel: "sunGate", chronosFreeze: true }
+                    { x: 611, y: 230, radius: 42, direction: "cw", speed: 0.95, requiresChannel: "liftB", chronosFreeze: true },
+                    { x: 631, y: 360, radius: 32, direction: "ccw", speed: 1.35, requiresChannel: "sunGate", chronosFreeze: true }
                 ],
                 pillars: [
                     { x: 10, y: 140, h: 352 },
@@ -800,9 +800,9 @@ class LevelManager {
                     { x: 260, y: 516, w: 440, h: 24, kind: "sandpit" }
                 ],
                 gears: [
-                    { x: 468, y: 315, radius: 54, speed: 0.65, chronosFreeze: true },
-                    { x: 757, y: 230, radius: 38, speed: -1.1, requiresChannel: "eastLift", chronosFreeze: true },
-                    { x: 746, y: 356, radius: 28, speed: 1.25, requiresChannel: "grandSeal", chronosFreeze: true }
+                    { x: 468, y: 315, radius: 54, direction: "cw", speed: 0.78, chronosFreeze: true, interactive: true, freezeDuration: 4.5 },
+                    { x: 757, y: 230, radius: 38, direction: "ccw", speed: 1.25, requiresChannel: "eastLift", chronosFreeze: true },
+                    { x: 746, y: 356, radius: 28, direction: "cw", speed: 1.45, requiresChannel: "grandSeal", chronosFreeze: true }
                 ],
                 pillars: [
                     { x: 10, y: 120, h: 372 },

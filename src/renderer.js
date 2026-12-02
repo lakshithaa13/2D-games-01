@@ -108,6 +108,7 @@ class IllustratedRenderer {
         this.platformRenderer = new window.PlatformRenderer(this.environmentRenderer.sandstonePattern);
         this.characterRenderer = new window.ExplorerCharacterRenderer();
         this.assets = this._loadSvgAssets();
+        this.gearRenderer = new window.GearSystemRenderer(this.assets.gear);
         this.time = 0;
     }
 
@@ -143,7 +144,7 @@ class IllustratedRenderer {
         this.environmentRenderer.renderBackgroundLayers(ctx, level, this.time, chronosState.active);
 
         // Animated mechanical gears & interactive puzzle elements
-        this._renderGears(ctx, level.gears, chronosState.active);
+        this._renderGears(ctx, level.gears, level.gearLocks, chronosState.active);
         this._renderChronosBridges(ctx, level.chronosBridges);
 
         // Layer 5: Interactive gameplay platforms (permanent, elevated, narrow, unstable, moving, gear-controlled)
@@ -206,24 +207,8 @@ class IllustratedRenderer {
         }
     }
 
-    _renderGears(ctx, gears, chronosActive) {
-        const img = this.assets.gear;
-        for (const gear of gears) {
-            ctx.save();
-            ctx.translate(gear.x, gear.y);
-            ctx.rotate(gear.angle);
-            ctx.globalAlpha = chronosActive && gear.chronosFreeze ? 0.7 : 0.86;
-            if (img && img.complete && img.naturalWidth > 0) {
-                const size = gear.radius * 2;
-                ctx.drawImage(img, -gear.radius, -gear.radius, size, size);
-            } else {
-                ctx.fillStyle = "#b97f2f";
-                ctx.beginPath();
-                ctx.arc(0, 0, gear.radius, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-        }
+    _renderGears(ctx, gears, gearLocks, chronosActive) {
+        this.gearRenderer.render(ctx, gears, gearLocks, this.time, chronosActive);
     }
 
     _renderChronosBridges(ctx, bridges) {
