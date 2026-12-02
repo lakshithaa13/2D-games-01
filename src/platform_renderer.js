@@ -36,14 +36,17 @@ class PlatformRenderer {
     renderUnstablePlatforms(ctx, unstablePlatforms) {
         const pattern = ctx.createPattern(this.sandstonePattern, "repeat");
         for (const plat of unstablePlatforms) {
+            // Render falling stone debris particles even while collapsed
+            this._renderFallingStoneDebris(ctx, plat.fallingStones || []);
+
             ctx.save();
             ctx.globalAlpha = plat.alpha;
             const rx = plat.x + plat.shakeOffsetX;
             const ry = plat.y + plat.shakeOffsetY;
 
             if (plat.state === "collapsed") {
-                ctx.strokeStyle = "rgba(235, 190, 120, 0.55)";
-                ctx.lineWidth = 1.6;
+                ctx.strokeStyle = "rgba(235, 190, 120, 0.45)";
+                ctx.lineWidth = 1.5;
                 ctx.setLineDash([6, 5]);
                 ctx.beginPath();
                 ctx.roundRect(plat.baseX, plat.baseY, plat.w, plat.h, 5);
@@ -64,33 +67,114 @@ class PlatformRenderer {
             ctx.fillStyle = pattern || "#b67b40";
             ctx.fillRect(rx, ry, plat.w, plat.h);
 
-            // Warm weathered amber tint when shaking
-            if (plat.state === "shaking") {
-                ctx.fillStyle = "rgba(255, 148, 72, 0.25)";
+            // Stress tint during cracking / crumbling, cyan-gold shimmer during regenerating
+            if (plat.state === "crumbling") {
+                ctx.fillStyle = "rgba(245, 118, 52, 0.28)";
+                ctx.fillRect(rx, ry, plat.w, plat.h);
+            } else if (plat.state === "cracking" || plat.state === "triggered") {
+                ctx.fillStyle = `rgba(255, 178, 86, ${0.14 + plat.crackIntensity * 0.14})`;
+                ctx.fillRect(rx, ry, plat.w, plat.h);
+            } else if (plat.state === "regenerating") {
+                ctx.fillStyle = "rgba(128, 248, 240, 0.25)";
                 ctx.fillRect(rx, ry, plat.w, plat.h);
             }
 
             this._drawSandCrest(ctx, rx, ry, plat.w);
 
-            // Prominent fracture lines
-            ctx.strokeStyle = "rgba(42, 20, 8, 0.72)";
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(rx + plat.w * 0.28, ry + 2);
-            ctx.lineTo(rx + plat.w * 0.34, ry + plat.h * 0.55);
-            ctx.lineTo(rx + plat.w * 0.26, ry + plat.h);
-            ctx.moveTo(rx + plat.w * 0.68, ry + 2);
-            ctx.lineTo(rx + plat.w * 0.62, ry + plat.h * 0.6);
-            ctx.lineTo(rx + plat.w * 0.72, ry + plat.h);
-            ctx.stroke();
+            // Subtle hairline pre-fracture marks when stable + progressive dynamic cracks on trigger
+            const ci = plat.crackIntensity || 0;
+            this._drawUnstableCracks(ctx, rx, ry, plat.w, plat.h, ci);
+
+            // 2000ms countdown bar along bottom rim while active
+            if (plat.state === "triggered" || plat.state === "cracking" || plat.state === "crumbling") {
+                const ratio = Math.max(0, Math.min(1, plat.remainingMs / plat.collapseDurationMs));
+                ctx.fillStyle = "rgba(20, 10, 5, 0.55)";
+                ctx.fillRect(rx, ry + plat.h - 3.5, plat.w, 3.5);
+                ctx.fillStyle = plat.state === "crumbling" ? "#ff824d" : "#ffd278";
+                ctx.fillRect(rx, ry + plat.h - 3.5, plat.w * ratio, 3.5);
+            }
+
             ctx.restore();
 
+            // Illustrated outer outline
             ctx.save();
             ctx.globalAlpha = plat.alpha;
-            ctx.strokeStyle = plat.state === "shaking" ? "#ffb870" : "rgba(52, 27, 11, 0.78)";
+            ctx.strokeStyle = plat.state === "crumbling"
+                ? "#ff9b66"
+                : plat.state === "regenerating"
+                    ? "#7cfcf4"
+                    : "rgba(52, 27, 11, 0.78)";
             ctx.lineWidth = 1.7;
             ctx.beginPath();
             ctx.roundRect(rx, ry, plat.w, plat.h, 5);
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    _drawUnstableCracks(ctx, x, y, w, h, intensity) {
+        ctx.save();
+        // Base weathered seams
+        ctx.strokeStyle = `rgba(42, 20, 8, ${0.38 + intensity * 0.55})`;
+        ctx.lineWidth = 1.2 + intensity * 1.6;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.28, y + 2);
+        ctx.lineTo(x + w * 0.34, y + h * 0.54);
+        ctx.lineTo(x + w * 0.26, y + h - 1);
+
+        ctx.moveTo(x + w * 0.7, y + 2);
+        ctx.lineTo(x + w * 0.63, y + h * 0.58);
+        ctx.lineTo(x + w * 0.73, y + h - 1);
+        ctx.stroke();
+
+        // Additional branching cracks appear and widen as crackIntensity climbs
+        if (intensity > 0.12) {
+            ctx.strokeStyle = `rgba(255, 198, 122, ${intensity * 0.55})`;
+            ctx.lineWidth = 0.9 + intensity * 1.1;
+            ctx.beginPath();
+            ctx.moveTo(x + w * 0.34, y + h * 0.54);
+            ctx.lineTo(x + w * 0.5, y + h * 0.42);
+            ctx.lineTo(x + w * 0.63, y + h * 0.58);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(38, 16, 6, ${0.4 + intensity * 0.55})`;
+            ctx.lineWidth = 1 + intensity * 1.4;
+            ctx.beginPath();
+            ctx.moveTo(x + w * 0.5, y + 2);
+            ctx.lineTo(x + w * 0.48, y + h * 0.46);
+            ctx.lineTo(x + w * 0.54, y + h - 1);
+
+            if (intensity > 0.5) {
+                ctx.moveTo(x + w * 0.14, y + h * 0.4);
+                ctx.lineTo(x + w * 0.34, y + h * 0.54);
+                ctx.moveTo(x + w * 0.86, y + h * 0.35);
+                ctx.lineTo(x + w * 0.63, y + h * 0.58);
+            }
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    _renderFallingStoneDebris(ctx, stones) {
+        for (const s of stones) {
+            const t = Math.max(0, s.life / s.maxLife);
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, t * 1.4);
+            ctx.translate(s.x, s.y);
+            ctx.rotate(s.rot);
+            ctx.fillStyle = s.tint;
+            ctx.strokeStyle = "rgba(42, 20, 8, 0.75)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-s.size * 0.6, -s.size * 0.4);
+            ctx.lineTo(s.size * 0.5, -s.size * 0.55);
+            ctx.lineTo(s.size * 0.65, s.size * 0.35);
+            ctx.lineTo(-s.size * 0.35, s.size * 0.55);
+            ctx.closePath();
+            ctx.fill();
             ctx.stroke();
             ctx.restore();
         }

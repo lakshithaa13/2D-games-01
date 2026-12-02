@@ -461,11 +461,11 @@ class LevelManager {
                     { x: 752, y: 360, channel: "finalPassage2", requiresChannel: "mech1", label: "II" }
                 ],
                 sandGates: [
-                    { x: 806, y: 286, w: 22, h: 110, channel: "finalPassage2", chronosLock: true }
+                    { x: 806, y: 186, w: 22, h: 210, channel: "finalPassage2", chronosLock: true }
                 ],
                 shards: [
                     { x: 152, y: 354 },
-                    { x: 632, y: 344 },
+                    { x: 632, y: 336 },
                     { x: 830, y: 354 }
                 ],
                 hazards: [
@@ -473,8 +473,8 @@ class LevelManager {
                     { x: 555, y: 516, w: 175, h: 24, kind: "sandpit" }
                 ],
                 gears: [
-                    { x: 322, y: 422, radius: 44, direction: "cw", speed: 1.55, chronosFreeze: true, interactive: true, interactRadius: 125, freezeChannel: "gear2A", freezeDuration: 4.5 },
-                    { x: 642, y: 400, radius: 44, direction: "ccw", speed: 2.35, chronosFreeze: true, interactive: true, interactRadius: 130, freezeChannel: "gear2B", freezeDuration: 4.0 },
+                    { x: 322, y: 422, radius: 44, direction: "cw", speed: 1.55, chronosFreeze: true, interactive: true, interactRadius: 112, freezeChannel: "gear2A", freezeDuration: 4.5 },
+                    { x: 642, y: 400, radius: 44, direction: "ccw", speed: 2.35, chronosFreeze: true, interactive: true, interactRadius: 74, freezeChannel: "gear2B", freezeDuration: 4.0 },
                     { x: 842, y: 212, radius: 42, direction: "cw", speed: 1.1, requiresChannel: "mech1", chronosFreeze: true },
                     { x: 898, y: 244, radius: 28, direction: "ccw", speed: 1.65, requiresChannel: "finalPassage2", chronosFreeze: true }
                 ],
@@ -573,7 +573,8 @@ class LevelManager {
                     { x: 748, y: 350, w: 205, h: 20, kind: "permanent" }
                 ],
                 unstablePlatforms: [
-                    { x: 584, y: 446, w: 66, h: 16, oneWay: true }
+                    { x: 584, y: 446, w: 66, h: 16, oneWay: true },
+                    { x: 660, y: 432, w: 64, h: 16, oneWay: true }
                 ],
                 chronosBridges: [
                     { x: 244, y: 472, w: 146, h: 16 },
@@ -685,7 +686,8 @@ class LevelManager {
                     { x: 678, y: 215, w: 270, h: 22, kind: "permanent" }
                 ],
                 unstablePlatforms: [
-                    { x: 418, y: 438, w: 66, h: 16, oneWay: true }
+                    { x: 404, y: 438, w: 66, h: 16, oneWay: true },
+                    { x: 486, y: 430, w: 64, h: 16, oneWay: true }
                 ],
                 stoneBlocks: [
                     { x: 64, y: 298, size: 34 }
@@ -807,7 +809,8 @@ class LevelManager {
                     { x: 814, y: 225, w: 140, h: 22, kind: "permanent" }
                 ],
                 unstablePlatforms: [
-                    { x: 175, y: 440, w: 66, h: 16, oneWay: true }
+                    { x: 175, y: 440, w: 66, h: 16, oneWay: true },
+                    { x: 252, y: 386, w: 64, h: 16, oneWay: true }
                 ],
                 movingPlatforms: [
                     { x: 278, y: 468, w: 104, h: 18, endX: 576, endY: 468, speed: 96, chronosFreeze: true, kind: "moving" },
