@@ -100,6 +100,7 @@ class PlayerController {
         this.isJumping = false;
         this.movementState = "idle";
         this.windForce = 0;
+        this._stepDustCooldown = 0;
     }
 
     configure(movementConfig = {}) {
@@ -147,8 +148,8 @@ class PlayerController {
         // 5. Ground, landing & falling detection
         this._updateVerticalStates(dt, preLandingVy, audio, particles);
 
-        // 6. Synchronize character animations & wind-affected scarf trail
-        this._syncAnimations(dt, windForce);
+        // 6. Synchronize character animations, running dust & wind-affected scarf trail
+        this._syncAnimations(dt, windForce, particles);
 
         return fellBelowWorld;
     }
@@ -279,7 +280,7 @@ class PlayerController {
         }
     }
 
-    _syncAnimations(dt, windForce = 0) {
+    _syncAnimations(dt, windForce = 0, particles = null) {
         const p = this.player;
         const cfg = this.config;
         const speed = Math.abs(p.vx);
@@ -296,6 +297,12 @@ class PlayerController {
             runThreshold
         });
         this.movementState = p.animController.state;
+
+        this._stepDustCooldown = Math.max(0, this._stepDustCooldown - dt);
+        if (particles && p.onGround && speed > runThreshold && this._stepDustCooldown === 0) {
+            particles.emitSandBurst(p.x + p.w * 0.5 - p.facing * 6, p.y + p.h, 2);
+            this._stepDustCooldown = 0.2;
+        }
 
         // Smooth scarf trail anchored to shoulders & billowing in desert wind
         const anchorX = p.x + p.w * 0.5 - p.facing * 4;

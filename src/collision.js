@@ -142,8 +142,8 @@ class CollisionSystem {
 
     static detectHazard(entity, hazards) {
         for (const hazard of hazards) {
-            const insetX = hazard.kind === "spikes" ? 5 : 4;
-            const insetY = hazard.kind === "spikes" ? 3 : 4;
+            const insetX = hazard.kind === "blade" ? 5 : (hazard.kind === "spikes" ? 5 : 4);
+            const insetY = hazard.kind === "blade" ? 5 : (hazard.kind === "spikes" ? 3 : 4);
             if (CollisionSystem.intersectsInset(entity, hazard, insetX, insetY)) {
                 return hazard;
             }

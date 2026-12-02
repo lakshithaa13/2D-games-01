@@ -91,6 +91,25 @@ class AudioEngine {
         });
     }
 
+    playObeliskUnveil() {
+        this.playTone({ freq: 146.83, endFreq: 220.0, type: "triangle", duration: 0.42, volume: 0.22, attack: 0.03 });
+        setTimeout(() => this.playTone({ freq: 440.0, endFreq: 523.25, type: "sine", duration: 0.35, volume: 0.16, attack: 0.02 }), 90);
+    }
+
+    playGearFreeze() {
+        this.playTone({ freq: 523.25, endFreq: 783.99, type: "sine", duration: 0.22, volume: 0.24, attack: 0.01 });
+        setTimeout(() => this.playTone({ freq: 1046.5, endFreq: 987.77, type: "triangle", duration: 0.28, volume: 0.15, attack: 0.02 }), 55);
+    }
+
+    playVictoryFanfare() {
+        const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+        notes.forEach((n, idx) => {
+            setTimeout(() => {
+                this.playTone({ freq: n, endFreq: n * 1.015, type: idx === 4 ? "triangle" : "sine", duration: 0.48, volume: 0.22, attack: 0.02 });
+            }, idx * 80);
+        });
+    }
+
     playHazard() {
         this.playTone({ freq: 180, endFreq: 65, type: "sawtooth", duration: 0.28, volume: 0.25 });
     }

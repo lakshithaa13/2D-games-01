@@ -148,6 +148,8 @@ class CharacterAnimationController {
             victoryGlow: 0
         };
 
+        const airLean = !motion ? 0 : Math.max(-0.18, Math.min(0.18, (motion.vx / 280) * 0.16));
+
         switch (state) {
             case CHARACTER_ANIMS.IDLE: {
                 const breathe = Math.sin(t * 2.6);
@@ -189,7 +191,7 @@ class CharacterAnimationController {
             }
 
             case CHARACTER_ANIMS.JUMP: {
-                base.torsoTilt = 0.1;
+                base.torsoTilt = 0.1 + airLean * 0.55;
                 base.headTilt = -0.08;
                 base.torsoBob = -2;
                 base.frontLegAngle = -0.52;
@@ -206,7 +208,7 @@ class CharacterAnimationController {
 
             case CHARACTER_ANIMS.FALL: {
                 const sway = Math.sin(t * 9) * 0.06;
-                base.torsoTilt = -0.06;
+                base.torsoTilt = -0.06 + airLean * 0.45;
                 base.headTilt = 0.08;
                 base.frontLegAngle = 0.34 + sway;
                 base.frontKneeBend = 0.26;
@@ -297,22 +299,31 @@ class ExplorerCharacterRenderer {
         ctx.ellipse(footX, footY + 1, shadowWidth, 4.2, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Flowing terracotta desert scarf tail (world-space physics trail)
+        // Flowing terracotta desert scarf tail (smooth quadratic spline trail)
         if (player.scarfPoints && player.scarfPoints.length > 1) {
             ctx.save();
-            ctx.strokeStyle = "#521a11";
-            ctx.lineWidth = 8;
+            const pts = player.scarfPoints;
+            const traceScarf = () => {
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                for (let i = 1; i < pts.length - 1; i++) {
+                    const midX = (pts[i].x + pts[i + 1].x) * 0.5;
+                    const midY = (pts[i].y + pts[i + 1].y) * 0.5;
+                    ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+                }
+                const last = pts[pts.length - 1];
+                ctx.lineTo(last.x, last.y);
+            };
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
-            ctx.beginPath();
-            ctx.moveTo(player.scarfPoints[0].x, player.scarfPoints[0].y);
-            for (let i = 1; i < player.scarfPoints.length; i++) {
-                ctx.lineTo(player.scarfPoints[i].x, player.scarfPoints[i].y);
-            }
+            ctx.strokeStyle = "#521a11";
+            ctx.lineWidth = 8;
+            traceScarf();
             ctx.stroke();
 
             ctx.strokeStyle = "#c25437";
-            ctx.lineWidth = 5.6;
+            ctx.lineWidth = 5.4;
+            traceScarf();
             ctx.stroke();
             ctx.restore();
         }

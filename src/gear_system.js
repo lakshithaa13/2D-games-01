@@ -90,8 +90,14 @@ class RotatingGear {
             if (this.nearPlayer && input && input.wasAnyPressed(["KeyE", "Enter"])) {
                 this.freeze(this.freezeDuration);
                 triggered = true;
-                if (audio) audio.playChronosPulse();
-                if (particles) particles.emitRuneBurst(this.x, this.y, 16);
+                if (audio) {
+                    if (typeof audio.playGearFreeze === "function") audio.playGearFreeze();
+                    else audio.playChronosPulse();
+                }
+                if (particles) {
+                    if (typeof particles.emitSparkBurst === "function") particles.emitSparkBurst(this.x, this.y, 12);
+                    particles.emitRuneBurst(this.x, this.y, 14);
+                }
             }
         } else {
             this.nearPlayer = false;

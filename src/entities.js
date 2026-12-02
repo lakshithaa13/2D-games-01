@@ -248,12 +248,61 @@ class TimeShard {
 }
 
 class Hazard {
-    constructor({ x, y, w, h, kind = "spikes" }) {
+    constructor({
+        x,
+        y,
+        w,
+        h,
+        kind = "spikes",
+        endX = null,
+        endY = null,
+        speed = 65,
+        spinSpeed = 5.2,
+        chronosFreeze = true
+    }) {
+        this.baseX = x;
+        this.baseY = y;
         this.x = x;
         this.y = y;
         this.w = w;
         this.h = h;
         this.kind = kind;
+        this.endX = endX;
+        this.endY = endY;
+        this.speed = speed;
+        this.spinSpeed = spinSpeed;
+        this.chronosFreeze = chronosFreeze;
+        this.angle = 0;
+        this.progress = 0;
+        this.direction = 1;
+        this.frozen = false;
+        this.moving = (endX !== null && endX !== x) || (endY !== null && endY !== y);
+    }
+
+    update(dt, chronosActive = false) {
+        if (!this.moving) return;
+        if (this.chronosFreeze && chronosActive) {
+            this.frozen = true;
+            return;
+        }
+        this.frozen = false;
+        this.angle += this.spinSpeed * dt;
+        const tx = this.endX !== null ? this.endX : this.baseX;
+        const ty = this.endY !== null ? this.endY : this.baseY;
+        const dist = Math.hypot(tx - this.baseX, ty - this.baseY);
+        if (dist < 1) return;
+
+        this.progress += (this.speed / dist) * this.direction * dt;
+        if (this.progress >= 1) {
+            this.progress = 1;
+            this.direction = -1;
+        } else if (this.progress <= 0) {
+            this.progress = 0;
+            this.direction = 1;
+        }
+        const eased = 0.5 - 0.5 * Math.cos(this.progress * Math.PI);
+        this.x = this.baseX + (tx - this.baseX) * eased;
+        this.y = this.baseY + (ty - this.baseY) * eased;
     }
 }
 
@@ -371,8 +420,11 @@ class Obelisk {
             const dist = Math.hypot(pcx - cx, pcy - cy);
             if (this.hidden && !this.discovered && dist <= this.revealRadius) {
                 this.discovered = true;
-                if (audio) audio.playSwitch();
-                if (particles) particles.emitRuneBurst(cx, cy, 14);
+                if (audio) {
+                    if (typeof audio.playObeliskUnveil === "function") audio.playObeliskUnveil();
+                    else audio.playSwitch();
+                }
+                if (particles) particles.emitRuneBurst(cx, cy, 18);
             }
             this.nearPlayer = dist <= 84;
         } else {
@@ -422,6 +474,7 @@ class SandSentinel {
         direction = 1,
         hover = false,
         chronosFreeze = true,
+        aggroRange = 128,
         kind = "scarab"
     }) {
         this.x = x;
@@ -435,27 +488,58 @@ class SandSentinel {
         this.direction = direction >= 0 ? 1 : -1;
         this.hover = Boolean(hover);
         this.chronosFreeze = chronosFreeze;
+        this.aggroRange = aggroRange;
         this.kind = kind;
+        this.aiState = "patrol"; // patrol | chase | paused
+        this.turnPauseTimer = 0;
         this.frozen = false;
         this.animPhase = Math.random() * Math.PI * 2;
     }
 
-    update(dt, chronosActive = false) {
+    update(dt, chronosActive = false, player = null) {
         if (this.chronosFreeze && chronosActive) {
             this.frozen = true;
             return;
         }
         this.frozen = false;
-        this.animPhase += dt * (this.hover ? 5.5 : 8.5);
-        this.x += this.speed * this.direction * dt;
 
-        const maxLeft = Math.max(this.patrolMinX, this.patrolMaxX - this.w);
-        if (this.x <= this.patrolMinX) {
-            this.x = this.patrolMinX;
-            this.direction = 1;
-        } else if (this.x >= maxLeft) {
-            this.x = maxLeft;
-            this.direction = -1;
+        // Detect player within horizontal sight & matching tier height
+        let chasing = false;
+        if (player) {
+            const eCx = this.x + this.w * 0.5;
+            const pCx = player.x + player.w * 0.5;
+            const dx = pCx - eCx;
+            const dy = Math.abs((player.y + player.h * 0.5) - (this.y + this.h * 0.5));
+            const playerInZone = pCx >= this.patrolMinX - 24 && pCx <= this.patrolMaxX + 24;
+            if (Math.abs(dx) <= this.aggroRange && dy <= 56 && playerInZone) {
+                chasing = true;
+                if (Math.abs(dx) > 6) {
+                    this.direction = dx > 0 ? 1 : -1;
+                }
+                this.turnPauseTimer = 0;
+            }
+        }
+
+        if (this.turnPauseTimer > 0) {
+            this.turnPauseTimer = Math.max(0, this.turnPauseTimer - dt);
+            this.aiState = "paused";
+            this.animPhase += dt * 3;
+        } else {
+            this.aiState = chasing ? "chase" : "patrol";
+            const moveSpeed = chasing ? this.speed * 1.42 : this.speed;
+            this.animPhase += dt * (chasing ? 12 : (this.hover ? 5.5 : 8.5));
+            this.x += moveSpeed * this.direction * dt;
+
+            const maxLeft = Math.max(this.patrolMinX, this.patrolMaxX - this.w);
+            if (this.x <= this.patrolMinX) {
+                this.x = this.patrolMinX;
+                if (!chasing) this.turnPauseTimer = 0.22;
+                this.direction = 1;
+            } else if (this.x >= maxLeft) {
+                this.x = maxLeft;
+                if (!chasing) this.turnPauseTimer = 0.22;
+                this.direction = -1;
+            }
         }
 
         if (this.hover) {

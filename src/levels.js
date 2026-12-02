@@ -32,7 +32,7 @@ class LevelManager {
             active: false,
             phase: "idle",
             progress: 0,
-            duration: 0.35,
+            duration: 0.45,
             targetIndex: 0,
             onComplete: null
         };
@@ -315,9 +315,9 @@ class LevelManager {
 
     getTransitionAlpha() {
         if (!this.transition.active) return 0;
-        return this.transition.phase === "out"
-            ? Math.min(1, this.transition.progress)
-            : Math.max(0, 1 - this.transition.progress);
+        const p = Math.max(0, Math.min(1, this.transition.progress));
+        const eased = p * p * (3 - 2 * p);
+        return this.transition.phase === "out" ? eased : 1 - eased;
     }
 
     _saveProgress() {
@@ -688,7 +688,8 @@ class LevelManager {
                 ],
                 hazards: [
                     { x: 120, y: 516, w: 338, h: 24, kind: "sandpit" },
-                    { x: 558, y: 516, w: 202, h: 24, kind: "sandpit" }
+                    { x: 558, y: 516, w: 202, h: 24, kind: "sandpit" },
+                    { x: 706, y: 386, w: 22, h: 22, endX: 816, endY: 386, speed: 62, spinSpeed: 6.4, kind: "blade", chronosFreeze: true }
                 ],
                 enemies: [
                     { x: 850, y: 470, patrolMinX: 764, patrolMaxX: 874, speed: 46, direction: -1, kind: "scarab" },

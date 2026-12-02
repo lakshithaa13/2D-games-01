@@ -272,6 +272,7 @@ class Game {
         }
 
         if (this.state === GAME_STATES.LEVEL_COMPLETE) {
+            this.completeTimer = (this.completeTimer || 0) + dt;
             this.particles.update(dt, false);
             if (this.level) {
                 this.level.player.animController.update(dt);
@@ -399,8 +400,13 @@ class Game {
         for (const up of lvl.unstablePlatforms || []) {
             up.update(dt, lvl.player, this.chronos.active, this.particles);
         }
+        for (const hazard of lvl.hazards || []) {
+            if (typeof hazard.update === "function") {
+                hazard.update(dt, this.chronos.active);
+            }
+        }
         for (const enemy of lvl.enemies || []) {
-            enemy.update(dt, this.chronos.active);
+            enemy.update(dt, this.chronos.active, lvl.player);
         }
 
         // 3b. Update Dynamic Desert Wind System
@@ -486,11 +492,15 @@ class Game {
         const completion = this.levelManager.evaluateCompletion(lvl, collectedCount);
         if (completion.exited) {
             lvl.player.animController.triggerVictory(true);
-            this.particles.emitRuneBurst(
-                lvl.player.x + lvl.player.w * 0.5,
-                lvl.player.y + 8,
-                22
-            );
+            if (typeof this.particles.emitVictoryFountain === "function") {
+                this.particles.emitVictoryFountain(lvl.exitPortal.x + lvl.exitPortal.w * 0.5, lvl.exitPortal.y + 18);
+            } else {
+                this.particles.emitRuneBurst(lvl.player.x + lvl.player.w * 0.5, lvl.player.y + 8, 22);
+            }
+            if (typeof this.audio.playVictoryFanfare === "function") {
+                this.audio.playVictoryFanfare();
+            }
+            this.completeTimer = 0;
             const { hasNext } = this.levelManager.completeCurrentLevel(lvl);
             this._syncUI();
             this.state = hasNext ? GAME_STATES.LEVEL_COMPLETE : GAME_STATES.VICTORY;
@@ -520,7 +530,11 @@ class Game {
                 hasCheckpoint: this.levelManager.hasActiveCheckpoint(),
                 transitionAlpha: this.levelManager.getTransitionAlpha(),
                 scoreStats: this.levelManager.lastCompletionStats,
-                totalScore: this.levelManager.getTotalScore()
+                totalScore: this.levelManager.getTotalScore(),
+                completeTimer: this.completeTimer || 0,
+                nextLevelSummary: this.levelManager.currentIndex + 1 < this.levelManager.count
+                    ? this.levelManager.levels[this.levelManager.currentIndex + 1]
+                    : null
             }
         );
     }
