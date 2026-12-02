@@ -119,6 +119,9 @@ class LevelManager {
             collectedShardIndices: level.shards
                 .map((s, idx) => (s.collected ? idx : -1))
                 .filter((idx) => idx >= 0),
+            collectedRelicIndices: (level.relics || [])
+                .map((r, idx) => (r.collected ? idx : -1))
+                .filter((idx) => idx >= 0),
             activatedLevers: level.levers.map((l) => Boolean(l.active)),
             latchedPlates: level.pressurePlates.map((p) => Boolean(p.latch && p.active)),
             awakenedObeliskIndices: obelisks
@@ -177,6 +180,8 @@ class LevelManager {
             gearLocks: (bp.gearLocks || []).map((gl) => new E.GearLockPedestal(gl)),
             stoneBlocks: (bp.stoneBlocks || []).map((b) => new E.StoneBlock(b)),
             shards: bp.shards.map((s) => new E.TimeShard(s)),
+            relics: (bp.relics || []).map((r) => (E.SunRelic ? new E.SunRelic(r) : null)).filter(Boolean),
+            objectives: bp.objectives ? bp.objectives.map((o) => ({ ...o })) : null,
             hazards: (bp.hazards || []).map((h) => new E.Hazard(h)),
             enemies: (bp.enemies || []).map((e) => (E.SandSentinel ? new E.SandSentinel(e) : null)).filter(Boolean),
             gears: (bp.gears || []).map((g) => new window.RotatingGear(g)),
@@ -204,6 +209,11 @@ class LevelManager {
             for (const shardIdx of cp.collectedShardIndices) {
                 if (level.shards[shardIdx]) {
                     level.shards[shardIdx].collected = true;
+                }
+            }
+            for (const relicIdx of cp.collectedRelicIndices || []) {
+                if (level.relics[relicIdx]) {
+                    level.relics[relicIdx].collected = true;
                 }
             }
             cp.activatedLevers.forEach((isActive, idx) => {
@@ -795,7 +805,7 @@ class LevelManager {
                     ]
                 },
                 movement: { preset: "vault" },
-                palette: { skyTop: "#2b1c26", skyMid: "#6f4134", skyLow: "#d9a05d", beamColor: "rgba(255, 214, 146, 0.13)" },
+                palette: { skyTop: "#1c1121", skyMid: "#6e2f2c", skyLow: "#e49752", beamColor: "rgba(255, 206, 134, 0.14)" },
                 spawn: { x: 46, y: 444 },
                 obelisks: [
                     { x: 46, y: 110, requireInteract: true, requiredShards: 1, label: "I" },
@@ -804,6 +814,12 @@ class LevelManager {
                 exit: { x: 892, y: 141 },
                 checkpoints: [
                     { id: "l4_cp1", x: 716, y: 448 }
+                ],
+                objectives: [
+                    { id: "sunGate", label: "Unseal Wind Gate (Cube Plate)" },
+                    { id: "shards", label: "Collect 3 Time Shards" },
+                    { id: "obelisks", label: "Awaken Obelisks I & II" },
+                    { id: "relics", label: "Bonus: 3 Sun Relics", optional: true }
                 ],
                 platforms: [
                     { x: 0, y: 492, w: 960, h: 48, style: "floor", kind: "permanent" },
@@ -846,11 +862,18 @@ class LevelManager {
                     { x: 676, y: 448 },
                     { x: 322, y: 164 }
                 ],
+                relics: [
+                    { x: 112, y: 294, value: 100 },
+                    { x: 488, y: 224, value: 100 },
+                    { x: 632, y: 162, value: 100 }
+                ],
                 hazards: [
-                    { x: 365, y: 480, w: 185, h: 12, kind: "spikes" }
+                    { x: 365, y: 480, w: 185, h: 12, kind: "spikes" },
+                    { x: 554, y: 112, w: 22, h: 22, endX: 554, endY: 168, speed: 54, spinSpeed: 6.8, kind: "blade", chronosFreeze: true }
                 ],
                 enemies: [
-                    { x: 164, y: 470, patrolMinX: 108, patrolMaxX: 288, speed: 58, direction: 1, kind: "scarab" }
+                    { x: 164, y: 470, patrolMinX: 108, patrolMaxX: 288, speed: 58, direction: 1, kind: "scarab" },
+                    { x: 454, y: 142, patrolMinX: 410, patrolMaxX: 590, speed: 62, direction: 1, hover: true, kind: "wisp" }
                 ],
                 gears: [
                     { x: 654, y: 404, radius: 34, direction: "ccw", speed: 1.85, requiresChannel: "liftB", chronosFreeze: true, interactive: true, interactRadius: 56, freezeChannel: "gear4A", freezeDuration: 5.5 },
@@ -888,7 +911,8 @@ class LevelManager {
                     ],
                     monoliths: [
                         { x: 322, y: 208, w: 66, h: 284, taper: 0.78, runeColor: "rgba(248, 208, 128, 0.48)" },
-                        { x: 522, y: 218, w: 64, h: 274, taper: 0.8, runeColor: "rgba(92, 232, 222, 0.45)" }
+                        { x: 522, y: 218, w: 64, h: 274, taper: 0.8, runeColor: "rgba(92, 232, 222, 0.45)" },
+                        { x: 418, y: 280, w: 42, h: 212, taper: 0.74, runeColor: "rgba(242, 140, 88, 0.42)" }
                     ],
                     staircases: [
                         { x: 256, y: 420, w: 94, h: 72, steps: 6, dir: "left" },
@@ -900,6 +924,7 @@ class LevelManager {
                     ],
                     mechanicals: [
                         { kind: "astrolabe", x: 608, y: 268, r: 58 },
+                        { kind: "chain", x: 350, y: 74, h: 84 },
                         { kind: "chain", x: 608, y: 145, h: 240 },
                         { kind: "conduit", x: 642, y: 360, w: 24, h: 132 }
                     ],

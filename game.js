@@ -470,6 +470,18 @@ class Game {
             if (shard.collected) collectedCount++;
         }
 
+        let collectedRelics = 0;
+        for (const relic of lvl.relics || []) {
+            const picked = relic.update(dt, lvl.player, this.audio, this.particles);
+            if (picked) {
+                this.levelManager.addScore(lvl, relic.value, relic.x + relic.w * 0.5, relic.y - 6, `+${relic.value} RELIC`);
+            }
+            if (relic.collected) collectedRelics++;
+        }
+        if ((lvl.relics || []).length > 0 && collectedRelics === lvl.relics.length) {
+            awardOnce("all_relics", 250, lvl.player.x + lvl.player.w * 0.5, lvl.player.y - 24, "+250 ALL RELICS");
+        }
+
         // 8. Update Obelisk(s), Exit Archway & evaluate level completion condition
         const allCollected = collectedCount >= lvl.completionCondition.requiredShards;
         const obelisks = lvl.obelisks && lvl.obelisks.length ? lvl.obelisks : [lvl.obelisk];

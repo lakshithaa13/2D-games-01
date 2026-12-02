@@ -199,6 +199,7 @@ class IllustratedRenderer {
             this._renderObelisk(ctx, ob);
         }
         this._renderShards(ctx, level.shards);
+        this._renderRelics(ctx, level.relics || []);
         this._renderEnemies(ctx, level.enemies || []);
         this._renderPlayer(ctx, level.player, chronosState.active);
 
@@ -840,6 +841,50 @@ class IllustratedRenderer {
         }
     }
 
+    _renderRelics(ctx, relics) {
+        for (const r of relics) {
+            if (r.collected) continue;
+            const cx = r.x + r.w * 0.5;
+            const cy = r.y + r.h * 0.5 + Math.sin(r.spin * 1.1) * 3.5;
+
+            ctx.save();
+            const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 18);
+            glow.addColorStop(0, "rgba(255, 228, 125, 0.85)");
+            glow.addColorStop(1, "rgba(255, 165, 58, 0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.translate(cx, cy);
+            ctx.rotate(r.spin * 0.6);
+
+            // Sunburst golden medallion rays
+            ctx.strokeStyle = "#f7cf73";
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i < 6; i++) {
+                const a = (Math.PI * 2 * i) / 6;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
+                ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10);
+                ctx.stroke();
+            }
+
+            const disc = ctx.createLinearGradient(-7, -7, 7, 7);
+            disc.addColorStop(0, "#fff4b8");
+            disc.addColorStop(0.5, "#f0b441");
+            disc.addColorStop(1, "#9a5d17");
+            ctx.fillStyle = disc;
+            ctx.beginPath();
+            ctx.arc(0, 0, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#4d2b0b";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
     _renderEnemies(ctx, enemies) {
         for (const e of enemies) {
             ctx.save();
@@ -971,19 +1016,28 @@ class IllustratedRenderer {
         ctx.font = "600 13.5px Georgia, serif";
         ctx.fillText(`Level ${level.roman}: ${level.name}`, 28, 34);
 
+        const scoreVal = level.score || 0;
+        ctx.save();
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#8efbf4";
+        ctx.font = "bold 11.5px system-ui, sans-serif";
+        ctx.fillText(`Score: ${scoreVal}`, 364, 34);
+        ctx.restore();
+
         ctx.fillStyle = "#cfb48d";
         ctx.font = "11px system-ui, sans-serif";
         const collected = level.shards.filter((s) => s.collected).length;
         const obelisks = level.obelisks && level.obelisks.length ? level.obelisks : [level.obelisk];
         const awakenedCount = obelisks.filter((o) => o.awakened).length;
         const allAwakened = awakenedCount >= obelisks.length;
-        const scoreVal = level.score || 0;
+        const relicsTotal = (level.relics || []).length;
+        const relicsGot = (level.relics || []).filter((r) => r.collected).length;
         const statusText = allAwakened
             ? (obelisks.length > 1 ? `Obelisks ${awakenedCount}/${obelisks.length} — Exit` : "Obelisk Awakened — Exit")
             : obelisks.length > 1
-                ? `Shards: ${collected}/${level.shards.length} • Obelisks: ${awakenedCount}/${obelisks.length}`
-                : `Shards: ${collected}/${level.shards.length}`;
-        ctx.fillText(`${level.difficulty} • ${statusText} • Score: ${scoreVal}`, 28, 52);
+                ? `Shards ${collected}/${level.shards.length} • Obelisks ${awakenedCount}/${obelisks.length}${relicsTotal ? ` • Relics ${relicsGot}/${relicsTotal}` : ""}`
+                : `Shards: ${collected}/${level.shards.length}${relicsTotal ? ` • Relics: ${relicsGot}/${relicsTotal}` : ""}`;
+        ctx.fillText(`${level.difficulty} • ${statusText}`, 28, 52, 336);
 
         // Top-right Chronos Pulse Gauge
         ctx.fillStyle = "rgba(20, 12, 7, 0.72)";
@@ -1353,17 +1407,25 @@ class IllustratedRenderer {
         const sec = Math.max(0, Math.round(level.elapsedTime || 0));
         const timeStr = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
-        // Three stat summary boxes
+        // Stat summary boxes (3 for standard levels, 4 when Sun Relics are present)
+        const relicsTotal = (level.relics || []).length;
+        const relicsGot = (level.relics || []).filter((r) => r.collected).length;
         const pillData = [
             { label: "SHARDS", val: `${collected} / ${level.shards.length}` },
             { label: "OBELISKS", val: `${awakened} / ${obelisks.length}` },
+            ...(relicsTotal > 0 ? [{ label: "RELICS", val: `${relicsGot} / ${relicsTotal}` }] : []),
             { label: "TIME", val: timeStr }
         ];
+        const boxW = pillData.length === 4 ? 104 : 124;
+        const gap = 14;
+        const totalRowW = pillData.length * boxW + (pillData.length - 1) * gap;
+        const rowStartX = -totalRowW * 0.5;
         pillData.forEach((p, i) => {
-            const px = -152 + i * 152;
+            const boxX = rowStartX + i * (boxW + gap);
+            const px = boxX + boxW * 0.5;
             ctx.fillStyle = "rgba(18, 10, 6, 0.68)";
             ctx.beginPath();
-            ctx.roundRect(px - 62, y + 106, 124, 42, 8);
+            ctx.roundRect(boxX, y + 106, boxW, 42, 8);
             ctx.fill();
             ctx.strokeStyle = "rgba(231, 184, 107, 0.32)";
             ctx.stroke();

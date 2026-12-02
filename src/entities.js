@@ -247,6 +247,30 @@ class TimeShard {
     }
 }
 
+class SunRelic {
+    constructor({ x, y, value = 100 }) {
+        this.x = x;
+        this.y = y;
+        this.w = 18;
+        this.h = 18;
+        this.value = value;
+        this.collected = false;
+        this.spin = Math.random() * Math.PI * 2;
+    }
+
+    update(dt, player, audio, particles) {
+        if (this.collected) return false;
+        this.spin += dt * 3.8;
+        if (CollisionSystem.intersects(player, this)) {
+            this.collected = true;
+            if (audio) audio.playShard();
+            if (particles) particles.emitSparkBurst(this.x + this.w * 0.5, this.y + this.h * 0.5, 12);
+            return true;
+        }
+        return false;
+    }
+}
+
 class Hazard {
     constructor({
         x,
@@ -560,6 +584,7 @@ window.GameEntities = {
     Lever,
     StoneBlock,
     TimeShard,
+    SunRelic,
     Hazard,
     SandSentinel,
     GearLockPedestal,
