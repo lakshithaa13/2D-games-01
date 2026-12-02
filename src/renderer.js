@@ -154,6 +154,7 @@ class IllustratedRenderer {
         this._renderHazards(ctx, level.hazards);
         this._renderPressurePlates(ctx, level.pressurePlates);
         this._renderLevers(ctx, level.levers);
+        this._renderGearLocks(ctx, level.gearLocks || []);
         this._renderCheckpoints(ctx, level.checkpoints || []);
         this._renderStoneBlocks(ctx, level.stoneBlocks);
         this._renderExitPortal(ctx, level.exitPortal);
@@ -411,6 +412,83 @@ class IllustratedRenderer {
             ctx.lineTo(cx - 8, cy);
             ctx.closePath();
             ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    _renderGearLocks(ctx, gearLocks) {
+        for (const lock of gearLocks) {
+            ctx.save();
+            const cx = lock.x + lock.w * 0.5;
+            const by = lock.y + lock.h;
+
+            // Pedestal shaft
+            const grad = ctx.createLinearGradient(lock.x, lock.y, lock.x + lock.w, by);
+            grad.addColorStop(0, "#dfaa68");
+            grad.addColorStop(1, "#6f421d");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(lock.x + 4, lock.y + 12, lock.w - 8, lock.h - 12, 3);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(42, 20, 8, 0.78)";
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Chronos crystal top
+            const orbY = lock.y + 8;
+            const aura = ctx.createRadialGradient(cx, orbY, 2, cx, orbY, lock.active ? 26 : 16);
+            aura.addColorStop(0, lock.active ? "rgba(155, 255, 250, 0.95)" : "rgba(255, 218, 138, 0.7)");
+            aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(cx, orbY, lock.active ? 26 : 16, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = lock.active ? "#7ffcf4" : "#f2c162";
+            ctx.beginPath();
+            ctx.moveTo(cx, orbY - 9);
+            ctx.lineTo(cx + 8, orbY);
+            ctx.lineTo(cx, orbY + 9);
+            ctx.lineTo(cx - 8, orbY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Freeze countdown ring above pedestal when active
+            if (lock.active) {
+                const ratio = Math.max(0, lock.timer / lock.duration);
+                ctx.strokeStyle = "rgba(18, 10, 6, 0.65)";
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(cx, orbY - 22, 11, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = "#69f9f0";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(cx, orbY - 22, 11, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+                ctx.stroke();
+            } else if (lock.nearPlayer) {
+                // E-key interaction prompt
+                const promptW = 104;
+                const promptH = 24;
+                const px = cx - promptW * 0.5;
+                const py = lock.y - 34;
+                ctx.fillStyle = "rgba(18, 11, 7, 0.9)";
+                ctx.beginPath();
+                ctx.roundRect(px, py, promptW, promptH, 6);
+                ctx.fill();
+                ctx.strokeStyle = "#7cfcf4";
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+
+                ctx.fillStyle = "#fff1cf";
+                ctx.font = "bold 11.5px system-ui, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("[E] Freeze Gear", cx, py + 16);
+            }
             ctx.restore();
         }
     }
@@ -700,17 +778,45 @@ class IllustratedRenderer {
         ctx.roundRect(this.width - 216, 40, Math.max(0, 186 * ratio), 8, 4);
         ctx.fill();
 
-        // Centered chamber hint pill beneath top HUD bar
+        // Centered chamber hint or contextual beginner tutorial pill beneath top HUD bar
+        const bannerText = this._resolveTutorialText(level);
         ctx.font = "12px system-ui, sans-serif";
-        const hintWidth = Math.min(820, ctx.measureText(level.hint).width + 32);
-        ctx.fillStyle = "rgba(18, 10, 6, 0.64)";
+        const hintWidth = Math.min(820, ctx.measureText(bannerText).width + 32);
+        ctx.fillStyle = "rgba(18, 10, 6, 0.72)";
         ctx.beginPath();
         ctx.roundRect((this.width - hintWidth) * 0.5, 68, hintWidth, 24, 12);
         ctx.fill();
-        ctx.fillStyle = "#f2dec0";
+        if (level.tutorials) {
+            ctx.strokeStyle = "rgba(92, 232, 222, 0.35)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+        ctx.fillStyle = "#f4e2c6";
         ctx.textAlign = "center";
-        ctx.fillText(level.hint, this.width * 0.5, 84);
+        ctx.fillText(bannerText, this.width * 0.5, 84);
         ctx.restore();
+    }
+
+    _resolveTutorialText(level) {
+        if (!level.tutorials || !level.player) return level.hint;
+        const px = level.player.x;
+        const anyGearLocked = (level.gearLocks || []).some((l) => l.active) || level.gears.some((g) => g.frozen);
+
+        let key = "move";
+        if (level.obelisk.awakened) {
+            key = "exit";
+        } else if (px >= 650) {
+            key = "obelisk";
+        } else if (anyGearLocked) {
+            key = "cross";
+        } else if (px >= 325) {
+            key = "freeze";
+        } else if (px >= 100) {
+            key = "jump";
+        }
+
+        const entry = level.tutorials.find((t) => t.when === key);
+        return entry ? entry.text : level.hint;
     }
 
     _renderTitleOverlay(ctx) {

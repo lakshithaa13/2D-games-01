@@ -351,6 +351,15 @@ class Game {
                 this.channels.add(lever.channel);
             }
         }
+        for (const lock of lvl.gearLocks || []) {
+            const triggered = lock.update(dt, lvl.player, this.input, this.audio, this.particles);
+            if (triggered) {
+                lvl.player.animController.triggerInteract();
+            }
+            if (lock.active) {
+                this.channels.add(lock.channel);
+            }
+        }
 
         // 2. Update mechanisms (gates, bridges, moving platforms, decorative gears)
         for (const gate of lvl.sandGates) {

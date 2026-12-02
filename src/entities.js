@@ -251,20 +251,66 @@ class Hazard {
 }
 
 class GearProp {
-    constructor({ x, y, radius = 44, speed = 0.85, requiresChannel = null, chronosFreeze = true }) {
+    constructor({ x, y, radius = 44, speed = 0.85, requiresChannel = null, chronosFreeze = true, freezeChannel = null }) {
         this.x = x;
         this.y = y;
         this.radius = radius;
         this.speed = speed;
         this.requiresChannel = requiresChannel;
         this.chronosFreeze = chronosFreeze;
+        this.freezeChannel = freezeChannel;
         this.angle = 0;
+        this.frozen = false;
     }
 
     update(dt, chronosActive, channels) {
-        if (this.requiresChannel && !channels.has(this.requiresChannel)) return;
-        if (this.chronosFreeze && chronosActive) return;
+        if (this.requiresChannel && !channels.has(this.requiresChannel)) {
+            this.frozen = true;
+            return;
+        }
+        if ((this.chronosFreeze && chronosActive) || (this.freezeChannel && channels.has(this.freezeChannel))) {
+            this.frozen = true;
+            return;
+        }
+        this.frozen = false;
         this.angle += this.speed * dt;
+    }
+}
+
+class GearLockPedestal {
+    constructor({ x, y, channel, duration = 5.0 }) {
+        this.x = x;
+        this.y = y;
+        this.w = 28;
+        this.h = 38;
+        this.channel = channel;
+        this.duration = duration;
+        this.timer = 0;
+        this.active = false;
+        this.nearPlayer = false;
+    }
+
+    update(dt, player, input, audio, particles) {
+        const zone = { x: this.x - 24, y: this.y - 16, w: this.w + 48, h: this.h + 24 };
+        this.nearPlayer = CollisionSystem.intersects(player, zone);
+        let triggered = false;
+
+        if (this.nearPlayer && input.wasAnyPressed(["KeyE", "Enter"])) {
+            this.active = true;
+            this.timer = this.duration;
+            triggered = true;
+            if (audio) audio.playChronosPulse();
+            if (particles) particles.emitRuneBurst(this.x + this.w * 0.5, this.y + 8, 14);
+        }
+
+        if (this.active) {
+            this.timer -= dt;
+            if (this.timer <= 0) {
+                this.timer = 0;
+                this.active = false;
+            }
+        }
+        return triggered;
     }
 }
 
@@ -351,6 +397,7 @@ window.GameEntities = {
     TimeShard,
     Hazard,
     GearProp,
+    GearLockPedestal,
     Checkpoint,
     ExitPortal,
     Obelisk

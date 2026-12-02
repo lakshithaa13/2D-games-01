@@ -144,11 +144,13 @@ class LevelManager {
             sandGates: (bp.sandGates || []).map((g) => new E.SandGate(g)),
             pressurePlates: (bp.pressurePlates || []).map((p) => new E.PressurePlate(p)),
             levers: (bp.levers || []).map((l) => new E.Lever(l)),
+            gearLocks: (bp.gearLocks || []).map((gl) => new E.GearLockPedestal(gl)),
             stoneBlocks: (bp.stoneBlocks || []).map((b) => new E.StoneBlock(b)),
             shards: bp.shards.map((s) => new E.TimeShard(s)),
             hazards: (bp.hazards || []).map((h) => new E.Hazard(h)),
             gears: (bp.gears || []).map((g) => new E.GearProp(g)),
             checkpoints: (bp.checkpoints || []).map((cp) => new E.Checkpoint(cp)),
+            tutorials: bp.tutorials || null,
             pillars: bp.pillars || [],
             environment: bp.environment || {},
             obelisk: new E.Obelisk(bp.obelisk),
@@ -284,101 +286,119 @@ class LevelManager {
                 roman: "I",
                 name: "The Forgotten Courtyard",
                 difficulty: "Easy",
-                hint: "Step onto the brass plate to unseal the gate, awaken the Obelisk, and enter the Exit Archway.",
+                hint: "Use A/D to move, Space/W to jump, and press E at the pedestal to freeze the gear.",
                 movement: { preset: "standard" },
                 palette: { skyTop: "#3a2216", skyMid: "#8c4e28", skyLow: "#dfb06c", beamColor: "rgba(255, 224, 155, 0.14)" },
-                spawn: { x: 64, y: 444 },
-                obelisk: { x: 806, y: 388 },
-                exit: { x: 888, y: 418 },
+                spawn: { x: 48, y: 446 },
+                obelisk: { x: 760, y: 270 },
+                exit: { x: 874, y: 300 },
                 checkpoints: [
-                    { id: "l1_cp1", x: 552, y: 254 }
+                    { id: "l1_cp1", x: 320, y: 322 }
                 ],
                 platforms: [
-                    { x: 0, y: 492, w: 960, h: 48, style: "floor", kind: "permanent" },
-                    { x: 210, y: 424, w: 120, h: 20, oneWay: true, kind: "elevated" },
-                    { x: 75, y: 348, w: 135, h: 20, oneWay: true, kind: "elevated" },
-                    { x: 382, y: 356, w: 82, h: 18, oneWay: true, kind: "narrow" },
-                    { x: 540, y: 298, w: 145, h: 20, oneWay: true, kind: "elevated" }
+                    { x: 0, y: 492, w: 430, h: 48, style: "floor", kind: "permanent" },
+                    { x: 170, y: 430, w: 110, h: 20, oneWay: true, kind: "elevated" },
+                    { x: 295, y: 366, w: 150, h: 20, oneWay: false, kind: "elevated" },
+                    { x: 660, y: 374, w: 300, h: 166, style: "floor", kind: "permanent" }
                 ],
-                unstablePlatforms: [
-                    { x: 484, y: 444, w: 62, h: 16, oneWay: true }
+                movingPlatforms: [
+                    {
+                        x: 484,
+                        y: 282,
+                        w: 126,
+                        h: 18,
+                        endX: 484,
+                        endY: 454,
+                        speed: 148,
+                        chronosFreeze: true,
+                        freezeToChannel: "freezeGear1",
+                        frozenX: 484,
+                        frozenY: 368,
+                        kind: "gear_controlled"
+                    }
                 ],
-                pressurePlates: [
-                    { x: 118, y: 338, channel: "gate1", latch: true }
-                ],
-                sandGates: [
-                    { x: 715, y: 382, w: 22, h: 110, channel: "gate1", chronosLock: false }
+                gearLocks: [
+                    { x: 404, y: 328, channel: "freezeGear1", duration: 5.5 }
                 ],
                 shards: [
-                    { x: 258, y: 382 },
-                    { x: 616, y: 254 },
-                    { x: 756, y: 446 }
+                    { x: 214, y: 386 },
+                    { x: 546, y: 310 },
+                    { x: 746, y: 326 }
                 ],
                 hazards: [
-                    { x: 472, y: 480, w: 86, h: 12, kind: "spikes" }
+                    { x: 430, y: 514, w: 230, h: 26, kind: "sandpit" }
                 ],
                 gears: [
-                    { x: 726, y: 355, radius: 34, speed: 0.55, requiresChannel: "gate1", chronosFreeze: false }
+                    { x: 546, y: 396, radius: 58, speed: 1.45, freezeChannel: "freezeGear1", chronosFreeze: true }
                 ],
                 pillars: [
-                    { x: 36, y: 180, h: 312 },
-                    { x: 904, y: 180, h: 312 }
+                    { x: 26, y: 175, h: 317 },
+                    { x: 916, y: 120, h: 254 }
+                ],
+                tutorials: [
+                    { when: "move", text: "Tutorial: Use  A / D  or  ← / →  to move across the courtyard" },
+                    { when: "jump", text: "Tutorial: Press  W  or  SPACE  to jump onto the stone platforms" },
+                    { when: "freeze", text: "Tutorial: Stand by the pedestal and press  E  to temporarily freeze the gear" },
+                    { when: "cross", text: "Gear frozen! Cross the safe boarding gap before time resumes" },
+                    { when: "obelisk", text: "Collect the final Time Shard to awaken the Ancient Obelisk" },
+                    { when: "exit", text: "Obelisk activated! Enter the glowing Exit Archway to unlock Level 2" }
                 ],
                 environment: {
-                    sun: { x: 680, y: 125, r: 46 },
+                    sun: { x: 680, y: 120, r: 46 },
                     beamOffsets: [140, 410, 680],
                     mountainRanges: [
                         {
-                            minY: 220,
+                            minY: 215,
                             topColor: "#9a5f38",
                             midColor: "#754325",
                             baseColor: "#4f2a15",
                             ridgeHighlight: "rgba(255, 224, 165, 0.25)",
-                            points: [[0, 315], [140, 260], [280, 295], [430, 232], [610, 285], [770, 240], [960, 290]]
+                            points: [[0, 310], [140, 255], [280, 290], [430, 228], [610, 280], [770, 236], [960, 285]]
                         },
                         {
-                            minY: 290,
+                            minY: 285,
                             topColor: "#794524",
                             midColor: "#572f17",
                             baseColor: "#361b0c",
                             ridgeHighlight: "rgba(247, 198, 124, 0.22)",
-                            points: [[0, 368], [180, 330], [340, 378], [520, 312], [710, 362], [860, 326], [960, 355]]
+                            points: [[0, 362], [180, 324], [340, 372], [520, 308], [710, 356], [860, 320], [960, 350]]
                         }
                     ],
                     templeWalls: [
-                        { x: 640, y: 245, w: 260, h: 247, archCount: 2, topColor: "#8f5931", bottomColor: "#4c2a14" }
+                        { x: 668, y: 174, w: 266, h: 200, archCount: 2, topColor: "#8f5931", bottomColor: "#4c2a14" },
+                        { x: 46, y: 245, w: 185, h: 247, archCount: 1, topColor: "#87522c", bottomColor: "#472713" }
                     ],
                     monoliths: [
-                        { x: 310, y: 215, w: 68, h: 277, taper: 0.78, runeColor: "rgba(92, 232, 222, 0.35)" },
-                        { x: 805, y: 285, w: 54, h: 207, taper: 0.8, runeColor: "rgba(247, 206, 128, 0.4)" }
+                        { x: 256, y: 210, w: 62, h: 282, taper: 0.78, runeColor: "rgba(92, 232, 222, 0.35)" }
                     ],
                     staircases: [
-                        { x: 640, y: 414, w: 72, h: 78, steps: 6, dir: "left" }
+                        { x: 95, y: 430, w: 78, h: 62, steps: 5, dir: "right" }
                     ],
                     brokenStructures: [
-                        { x: 185, y: 468, w: 58, h: 24, angle: -0.05 },
-                        { x: 542, y: 272, w: 46, h: 26, angle: 0.08 }
+                        { x: 348, y: 470, w: 56, h: 22, angle: -0.04 },
+                        { x: 682, y: 150, w: 56, h: 24, angle: 0.04 }
                     ],
                     mechanicals: [
-                        { kind: "astrolabe", x: 726, y: 355, r: 44 },
-                        { kind: "chain", x: 726, y: 245, h: 110 }
+                        { kind: "astrolabe", x: 546, y: 396, r: 74 },
+                        { kind: "chain", x: 546, y: 210, h: 186 }
                     ],
                     inscriptions: [
-                        { kind: "frieze", x: 676, y: 264, count: 7, glow: false },
-                        { kind: "sundial", x: 470, y: 210, r: 34, glow: false }
+                        { kind: "frieze", x: 702, y: 194, count: 6, glow: true },
+                        { kind: "sundial", x: 138, y: 312, r: 34, glow: false }
                     ],
                     midPillars: [
-                        { x: 246, y: 245, w: 28, h: 247, broken: true },
-                        { x: 586, y: 205, w: 30, h: 287, broken: false }
+                        { x: 230, y: 238, w: 28, h: 254, broken: true },
+                        { x: 660, y: 170, w: 28, h: 204, broken: false }
                     ],
                     sandDrifts: [
                         { x: 0, y: 494, w: 120, h: 20 },
-                        { x: 340, y: 494, w: 115, h: 16 },
-                        { x: 850, y: 494, w: 110, h: 18 }
+                        { x: 295, y: 494, w: 118, h: 16 },
+                        { x: 830, y: 376, w: 120, h: 14 }
                     ],
                     foregroundRocks: [
                         { x: 6, y: 470, w: 46, h: 24 },
-                        { x: 912, y: 468, w: 48, h: 26 }
+                        { x: 382, y: 472, w: 38, h: 20 },
+                        { x: 912, y: 352, w: 44, h: 24 }
                     ]
                 }
             },
