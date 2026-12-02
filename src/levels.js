@@ -126,7 +126,8 @@ class LevelManager {
             latchedPlates: level.pressurePlates.map((p) => Boolean(p.latch && p.active)),
             awakenedObeliskIndices: obelisks
                 .map((o, idx) => (o.awakened ? idx : -1))
-                .filter((idx) => idx >= 0)
+                .filter((idx) => idx >= 0),
+            awardedEvents: Array.from(level.awardedEvents || [])
         };
     }
 
@@ -204,9 +205,11 @@ class LevelManager {
         // Restore checkpoint progress if respawning at a checkpoint
         if (this.hasActiveCheckpoint()) {
             const cp = this.activeCheckpoint;
+            cp.deaths = (cp.deaths || 0) + 1;
             level.score = cp.score || 0;
             level.elapsedTime = cp.elapsedTime || 0;
-            level.deaths = (cp.deaths || 0) + 1;
+            level.deaths = cp.deaths;
+            level.awardedEvents = new Set(cp.awardedEvents || []);
             for (const shardIdx of cp.collectedShardIndices) {
                 if (level.shards[shardIdx]) {
                     level.shards[shardIdx].collected = true;
