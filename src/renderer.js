@@ -255,11 +255,7 @@ class IllustratedRenderer {
         } else if (state === "LEVEL_COMPLETE") {
             this._renderLevelCompleteOverlay(ctx, level, options);
         } else if (state === "VICTORY") {
-            const total = options.totalScore || 0;
-            this._renderModalOverlay(ctx, "Master of the Sands", "All five levels have been conquered!", [
-                `Total Campaign Score: ${total} pts`,
-                "Press Enter or Space to Play Again"
-            ]);
+            this._renderVictoryOverlay(ctx, level, options);
         }
 
         // Smooth golden-sand level transition fade
@@ -1311,6 +1307,28 @@ class IllustratedRenderer {
             return entry ? entry.text : level.hint;
         }
 
+        if (level.index === 4) {
+            const py = level.player.y;
+            const liftActive = level.levers[0] && level.levers[0].active;
+            const sealOpen = level.pressurePlates[0] && level.pressurePlates[0].active;
+            const allShards = level.shards.every((s) => s.collected);
+
+            let key = "stage1";
+            if (level.obelisk.awakened) {
+                key = "exit";
+            } else if (allShards && px >= 700 && py < 260) {
+                key = "awakenLast";
+            } else if (liftActive && sealOpen) {
+                key = "stage3Vault";
+            } else if (liftActive && px < 220) {
+                key = "chronosBridge";
+            } else if (liftActive) {
+                key = "stage2";
+            }
+            const entry = level.tutorials.find((t) => t.when === key);
+            return entry ? entry.text : level.hint;
+        }
+
         if (level.index === 3) {
             const py = level.player.y;
             const obelisks = level.obelisks || [level.obelisk];
@@ -1540,6 +1558,16 @@ class IllustratedRenderer {
             ctx.fillStyle = "#7cfcf4";
             ctx.font = "600 12px system-ui, sans-serif";
             ctx.fillText(`Unlocked Level ${nextLvl.roman}: ${nextLvl.name} (${nextLvl.difficulty})`, 0, y + 226);
+        } else {
+            ctx.fillStyle = "rgba(255, 205, 112, 0.16)";
+            ctx.beginPath();
+            ctx.roundRect(-195, y + 208, 390, 28, 14);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(255, 205, 112, 0.52)";
+            ctx.stroke();
+            ctx.fillStyle = "#ffe5a8";
+            ctx.font = "600 12px system-ui, sans-serif";
+            ctx.fillText("The Last Obelisk Awakened — Expedition Complete!", 0, y + 226);
         }
 
         const pulse = 0.8 + 0.2 * Math.sin(this.time * 4.5);
@@ -1547,6 +1575,151 @@ class IllustratedRenderer {
         ctx.fillStyle = "#fce7bf";
         ctx.font = "bold 13.5px system-ui, sans-serif";
         ctx.fillText("Press SPACE or ENTER to Continue", 0, y + 266);
+        ctx.restore();
+    }
+
+    _renderVictoryOverlay(ctx, level, options) {
+        const t = Math.min(1, (options.completeTimer || 0) / 0.42);
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        ctx.save();
+        ctx.fillStyle = `rgba(10, 8, 16, ${0.78 * ease})`;
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        // Radiant solar-eclipse halo behind card
+        const halo = ctx.createRadialGradient(this.width * 0.5, this.height * 0.5, 40, this.width * 0.5, this.height * 0.5, 340);
+        halo.addColorStop(0, `rgba(103, 247, 238, ${0.18 * ease})`);
+        halo.addColorStop(0.55, `rgba(255, 198, 102, ${0.12 * ease})`);
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        ctx.translate(this.width * 0.5, this.height * 0.5);
+        const scale = 0.88 + 0.12 * ease;
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = ease;
+
+        const cardW = 540;
+        const cardH = 342;
+        const x = -cardW * 0.5;
+        const y = -cardH * 0.5;
+
+        const panel = ctx.createLinearGradient(x, y, x, y + cardH);
+        panel.addColorStop(0, "rgba(44, 28, 46, 0.97)");
+        panel.addColorStop(0.55, "rgba(38, 22, 20, 0.98)");
+        panel.addColorStop(1, "rgba(18, 11, 9, 0.99)");
+        ctx.fillStyle = panel;
+        ctx.beginPath();
+        ctx.roundRect(x, y, cardW, cardH, 18);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(244, 201, 118, 0.84)";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(103, 247, 238, 0.36)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(x + 7, y + 7, cardW - 14, cardH - 14, 13);
+        ctx.stroke();
+
+        // Eclipse & Obelisk crown emblem
+        ctx.fillStyle = "#ffe09b";
+        ctx.beginPath();
+        ctx.arc(0, y + 29, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#67f7ee";
+        ctx.beginPath();
+        ctx.moveTo(0, y + 17);
+        ctx.lineTo(6, y + 29);
+        ctx.lineTo(0, y + 41);
+        ctx.lineTo(-6, y + 29);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fce7bf";
+        ctx.font = "bold 26px Georgia, serif";
+        ctx.fillText("MASTER OF THE SANDS", 0, y + 70);
+
+        ctx.fillStyle = "#d9c5b2";
+        ctx.font = "13px system-ui, sans-serif";
+        ctx.fillText("All Five Ancient Obelisks Awakened Across the Desert", 0, y + 92);
+
+        // Final Level V summary pills
+        if (level) {
+            const collected = level.shards.filter((s) => s.collected).length;
+            const relicsGot = (level.relics || []).filter((r) => r.collected).length;
+            const relicsTotal = (level.relics || []).length;
+            const sec = Math.max(0, Math.round(level.elapsedTime || 0));
+            const timeStr = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+            const finalPills = [
+                { label: "LEVEL V SHARDS", val: `${collected} / ${level.shards.length}` },
+                { label: "SUN RELICS", val: `${relicsGot} / ${relicsTotal}` },
+                { label: "SUMMIT TIME", val: timeStr }
+            ];
+            const pw = 144;
+            const pGap = 14;
+            const startX = -(finalPills.length * pw + (finalPills.length - 1) * pGap) * 0.5;
+            finalPills.forEach((p, idx) => {
+                const bx = startX + idx * (pw + pGap);
+                ctx.fillStyle = "rgba(14, 9, 10, 0.72)";
+                ctx.beginPath();
+                ctx.roundRect(bx, y + 108, pw, 40, 8);
+                ctx.fill();
+                ctx.strokeStyle = "rgba(231, 184, 107, 0.3)";
+                ctx.stroke();
+                ctx.fillStyle = "#c4a782";
+                ctx.font = "600 9px system-ui, sans-serif";
+                ctx.fillText(p.label, bx + pw * 0.5, y + 123);
+                ctx.fillStyle = "#fff1cf";
+                ctx.font = "bold 13.5px system-ui, sans-serif";
+                ctx.fillText(p.val, bx + pw * 0.5, y + 140);
+            });
+        }
+
+        // Five-Level Campaign Score Ledger (I - V)
+        const romans = ["I", "II", "III", "IV", "V"];
+        const bestScores = Array.isArray(options.bestScores) ? options.bestScores : [];
+        const cellW = 88;
+        const cellGap = 10;
+        const rowStart = -(5 * cellW + 4 * cellGap) * 0.5;
+        romans.forEach((rom, i) => {
+            const cx = rowStart + i * (cellW + cellGap);
+            ctx.fillStyle = i === 4 ? "rgba(103, 247, 238, 0.12)" : "rgba(20, 12, 8, 0.74)";
+            ctx.beginPath();
+            ctx.roundRect(cx, y + 162, cellW, 46, 8);
+            ctx.fill();
+            ctx.strokeStyle = i === 4 ? "rgba(103, 247, 238, 0.5)" : "rgba(231, 184, 107, 0.28)";
+            ctx.stroke();
+
+            ctx.fillStyle = i === 4 ? "#8bfef7" : "#d8bb8f";
+            ctx.font = "bold 10px system-ui, sans-serif";
+            ctx.fillText(`LVL ${rom}`, cx + cellW * 0.5, y + 179);
+
+            ctx.fillStyle = "#fff3d6";
+            ctx.font = "bold 13px system-ui, sans-serif";
+            const sc = bestScores[i] || 0;
+            ctx.fillText(`${sc}`, cx + cellW * 0.5, y + 198);
+        });
+
+        // Total Campaign Score pill
+        const total = options.totalScore || 0;
+        ctx.fillStyle = "rgba(92, 232, 222, 0.14)";
+        ctx.beginPath();
+        ctx.roundRect(-185, y + 224, 370, 34, 17);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(103, 247, 238, 0.5)";
+        ctx.stroke();
+        ctx.fillStyle = "#9efffa";
+        ctx.font = "bold 15.5px system-ui, sans-serif";
+        ctx.fillText(`Total Expedition Score: ${total} pts`, 0, y + 246);
+
+        const pulse = 0.8 + 0.2 * Math.sin(this.time * 4.5);
+        ctx.globalAlpha = pulse * ease;
+        ctx.fillStyle = "#fce7bf";
+        ctx.font = "bold 13.5px system-ui, sans-serif";
+        ctx.fillText("Press SPACE or ENTER to Play Again from Level I", 0, y + 294);
         ctx.restore();
     }
 

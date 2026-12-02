@@ -293,6 +293,7 @@ class Game {
                     this.transitionToLevel(nextIndex);
                 } else {
                     this.state = GAME_STATES.VICTORY;
+                    this.completeTimer = 0;
                     this._syncUI();
                 }
             }
@@ -300,6 +301,7 @@ class Game {
         }
 
         if (this.state === GAME_STATES.VICTORY) {
+            this.completeTimer = (this.completeTimer || 0) + dt;
             this.particles.update(dt, false);
             if (this.level) {
                 this.level.player.animController.update(dt);
@@ -563,6 +565,7 @@ class Game {
                 scoreStats: this.levelManager.lastCompletionStats,
                 totalScore: this.levelManager.getTotalScore(),
                 completeTimer: this.completeTimer || 0,
+                bestScores: this.levelManager.bestScores,
                 nextLevelSummary: this.levelManager.currentIndex + 1 < this.levelManager.count
                     ? this.levelManager.levels[this.levelManager.currentIndex + 1]
                     : null

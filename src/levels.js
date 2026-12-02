@@ -968,7 +968,22 @@ class LevelManager {
                 roman: "V",
                 name: "The Last Obelisk",
                 difficulty: "Very Hard",
-                hint: "Master levers, stone weights, unstable tiles, and Chronos bridges to awaken the Last Obelisk.",
+                hint: "Stage I: Pull Lever I (E) & cross Chronos Bridge. Stage II: Weight the Grand Seal. Stage III: Claim 4 Shards & awaken The Last Obelisk (E)!",
+                tutorials: [
+                    { when: "stage1", text: "Stage I: Ride the abyss ferry & unstable tiles, grab Shard 1–2, and pull Lever I (E) on the West Spire!" },
+                    { when: "chronosBridge", text: "Stage I Complete! Trigger Chronos Pulse (Shift/F) to solidify the sky bridge into Stage II." },
+                    { when: "stage2", text: "Stage II: Touch the Checkpoint, evade the Storm Wisp, and push the stone cube onto the Grand Seal plate!" },
+                    { when: "stage3Vault", text: "Stage III: Drop to East Floor through the open Sand Gate for Shard 4, then board the powered East Lift!" },
+                    { when: "awakenLast", text: "Final Objective: Stand before The Last Obelisk on the Summit and press E to unlock the Final Exit!" },
+                    { when: "exit", text: "The Last Obelisk awakens! Step through the Final Exit Archway to complete the expedition!" }
+                ],
+                objectives: [
+                    { id: "lever", label: "Stage I: Power East Lift (Lever I)" },
+                    { id: "plate", label: "Stage II: Unseal East Vault (Cube)" },
+                    { id: "shards", label: "Collect 4 Time Shards" },
+                    { id: "obelisk", label: "Stage III: Awaken The Last Obelisk" },
+                    { id: "relics", label: "Bonus: 3 Sun Relics", optional: true }
+                ],
                 wind: {
                     enabled: true,
                     baseMaxForce: 240,
@@ -981,9 +996,9 @@ class LevelManager {
                     ]
                 },
                 movement: { preset: "master" },
-                palette: { skyTop: "#191c2b", skyMid: "#5b3634", skyLow: "#d99d56", beamColor: "rgba(110, 238, 228, 0.14)" },
+                palette: { skyTop: "#131426", skyMid: "#4d2738", skyLow: "#e29d52", beamColor: "rgba(110, 238, 228, 0.16)" },
                 spawn: { x: 46, y: 444 },
-                obelisk: { x: 822, y: 121 },
+                obelisk: { x: 822, y: 121, requireInteract: true, requiredShards: 4, label: "LAST" },
                 exit: { x: 896, y: 151 },
                 checkpoints: [
                     { id: "l5_cp1", x: 418, y: 186 }
@@ -996,22 +1011,24 @@ class LevelManager {
                     { x: 18, y: 252, w: 148, h: 20, kind: "permanent" },
                     { x: 342, y: 230, w: 252, h: 22, kind: "permanent" },
                     { x: 580, y: 198, w: 14, h: 32, kind: "permanent" }, // Stone bumper keeping block on plate
+                    { x: 652, y: 360, w: 54, h: 16, oneWay: true, kind: "narrow" },
                     { x: 814, y: 225, w: 140, h: 22, kind: "permanent" }
                 ],
                 unstablePlatforms: [
                     { x: 175, y: 440, w: 66, h: 16, oneWay: true },
-                    { x: 252, y: 386, w: 64, h: 16, oneWay: true }
+                    { x: 252, y: 386, w: 64, h: 16, oneWay: true },
+                    { x: 616, y: 294, w: 60, h: 16, oneWay: true }
                 ],
                 movingPlatforms: [
                     { x: 278, y: 468, w: 104, h: 18, endX: 576, endY: 468, speed: 96, chronosFreeze: true, kind: "moving" },
-                    { x: 710, y: 432, w: 94, h: 18, endX: 710, endY: 232, speed: 90, requiresChannel: "eastLift", chronosFreeze: true, kind: "gear_controlled" }
+                    { x: 710, y: 432, w: 94, h: 18, endX: 710, endY: 232, speed: 94, requiresChannel: "eastLift", chronosFreeze: true, freezeToChannel: "gear5B", freezeInPlace: true, kind: "gear_controlled", oneWay: true }
                 ],
                 chronosBridges: [
                     { x: 184, y: 244, w: 140, h: 16 },
                     { x: 606, y: 236, w: 92, h: 16 }
                 ],
                 levers: [
-                    { x: 46, y: 216, channel: "eastLift" }
+                    { x: 46, y: 216, channel: "eastLift", label: "I" }
                 ],
                 stoneBlocks: [
                     { x: 372, y: 188, size: 34 }
@@ -1028,12 +1045,25 @@ class LevelManager {
                     { x: 454, y: 184 },
                     { x: 866, y: 446 }
                 ],
+                relics: [
+                    { x: 52, y: 368, value: 120 },
+                    { x: 504, y: 164, value: 120 },
+                    { x: 920, y: 448, value: 120 }
+                ],
                 hazards: [
-                    { x: 260, y: 516, w: 440, h: 24, kind: "sandpit" }
+                    { x: 260, y: 516, w: 440, h: 24, kind: "sandpit" },
+                    { x: 424, y: 388, w: 22, h: 22, endX: 424, endY: 442, speed: 58, spinSpeed: 7.4, kind: "blade", chronosFreeze: true }
+                ],
+                windVents: [
+                    { x: 786, y: 360, w: 42, h: 132, maxLiftVy: -275 }
+                ],
+                enemies: [
+                    { x: 460, y: 158, patrolMinX: 356, patrolMaxX: 564, speed: 62, direction: -1, hover: true, kind: "wisp" },
+                    { x: 826, y: 470, patrolMinX: 772, patrolMaxX: 938, speed: 68, direction: 1, kind: "scarab" }
                 ],
                 gears: [
                     { x: 468, y: 315, radius: 54, direction: "cw", speed: 0.78, chronosFreeze: true, interactive: true, freezeDuration: 4.5 },
-                    { x: 757, y: 230, radius: 38, direction: "ccw", speed: 1.25, requiresChannel: "eastLift", chronosFreeze: true },
+                    { x: 757, y: 230, radius: 38, direction: "ccw", speed: 1.45, requiresChannel: "eastLift", chronosFreeze: true, interactive: true, interactRadius: 88, freezeChannel: "gear5B", freezeDuration: 5.0 },
                     { x: 746, y: 356, radius: 28, direction: "cw", speed: 1.45, requiresChannel: "grandSeal", chronosFreeze: true }
                 ],
                 pillars: [
