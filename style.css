@@ -192,8 +192,13 @@ body {
     transform: translateY(-1px);
 }
 
-.ui-btn:active {
+.ui-btn:active:not(:disabled) {
     transform: translateY(0);
+}
+
+.ui-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
 }
 
 .stage-shell {

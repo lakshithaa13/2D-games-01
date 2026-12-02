@@ -110,6 +110,32 @@ class AudioEngine {
         });
     }
 
+    playGrandVictory() {
+        const notes = [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66];
+        notes.forEach((n, idx) => {
+            setTimeout(() => {
+                this.playTone({ freq: n, endFreq: n * 1.01, type: idx >= 4 ? "triangle" : "sine", duration: 0.65, volume: 0.22, attack: 0.02 });
+            }, idx * 95);
+        });
+        setTimeout(() => {
+            this.playTone({ freq: 293.66, endFreq: 293.66, type: "sine", duration: 0.85, volume: 0.16, attack: 0.04 });
+            this.playTone({ freq: 587.33, endFreq: 587.33, type: "triangle", duration: 0.85, volume: 0.14, attack: 0.04 });
+        }, 420);
+    }
+
+    playCheckpoint() {
+        this.playTone({ freq: 523.25, endFreq: 523.25, type: "sine", duration: 0.24, volume: 0.22, attack: 0.01 });
+        setTimeout(() => this.playTone({ freq: 783.99, endFreq: 1046.5, type: "triangle", duration: 0.3, volume: 0.18, attack: 0.01 }), 60);
+    }
+
+    playChronosEnd() {
+        this.playTone({ freq: 440.0, endFreq: 220.0, type: "sine", duration: 0.28, volume: 0.16, attack: 0.02 });
+    }
+
+    playMenuClick() {
+        this.playTone({ freq: 660, endFreq: 880, type: "triangle", duration: 0.08, volume: 0.16, attack: 0.005 });
+    }
+
     playHazard() {
         this.playTone({ freq: 180, endFreq: 65, type: "sawtooth", duration: 0.28, volume: 0.25 });
     }

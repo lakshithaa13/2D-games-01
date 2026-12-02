@@ -235,7 +235,12 @@ class PlayerController {
             this.isJumping = true;
             this.isFalling = false;
             if (audio) audio.playJump();
-            if (particles) particles.emitSandBurst(p.x + p.w * 0.5, p.y + p.h, 7);
+            if (particles) {
+                particles.emitSandBurst(p.x + p.w * 0.5, p.y + p.h, 7);
+                if (typeof particles.emitJumpRing === "function") {
+                    particles.emitJumpRing(p.x + p.w * 0.5, p.y + p.h - 1);
+                }
+            }
         }
 
         // Apply tuned gravity (apex hang-time + strong-gust lift keep every jump crisp and achievable)
@@ -267,7 +272,12 @@ class PlayerController {
             if (landing.hardImpact) {
                 p.animController.triggerLand();
                 if (audio) audio.playLand();
-                if (particles) particles.emitSandBurst(p.x + p.w * 0.5, p.y + p.h, 6);
+                if (particles) {
+                    particles.emitSandBurst(p.x + p.w * 0.5, p.y + p.h, 6);
+                    if (typeof particles.emitJumpRing === "function") {
+                        particles.emitJumpRing(p.x + p.w * 0.5, p.y + p.h - 1, "rgba(235, 192, 128, 0.62)");
+                    }
+                }
             }
         } else if (!p.onGround) {
             this.airTime += dt;

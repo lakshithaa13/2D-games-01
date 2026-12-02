@@ -40,12 +40,17 @@ class Game {
 
         this.lastTimestamp = 0;
         this.rafId = null;
+        this.victorySelectedOption = 0; // 0 = Replay, 1 = Main Menu
+        this.victoryHoveredOption = -1;
+        this._victorySparkTimer = 0;
+        this._chronosTrailTimer = 0;
 
         this.ui = {
             levelPill: document.getElementById("hudLevelPill"),
             levelMenu: document.getElementById("levelMenu"),
             btnRestart: document.getElementById("btnRestart"),
             btnPause: document.getElementById("btnPause"),
+            btnMenu: document.getElementById("btnMenu"),
             btnMute: document.getElementById("btnMute")
         };
 
@@ -105,6 +110,18 @@ class Game {
             });
         }
 
+        if (this.ui.btnMenu) {
+            this.ui.btnMenu.addEventListener("click", () => {
+                this.audio.unlock();
+                if (typeof this.audio.playMenuClick === "function") {
+                    this.audio.playMenuClick();
+                }
+                if (this.state !== GAME_STATES.TITLE && !this.levelManager.transition.active) {
+                    this.transitionToMainMenu();
+                }
+            });
+        }
+
         if (this.ui.btnMute) {
             this.ui.btnMute.addEventListener("click", () => {
                 this.audio.unlock();
@@ -112,6 +129,55 @@ class Game {
                 this.ui.btnMute.textContent = muted ? "Audio: Off" : "Audio: On";
             });
         }
+
+        // Interactive canvas hit-testing for Victory (Replay / Main Menu) and Title Start button
+        const toCanvasPoint = (e) => {
+            const rect = this.canvas.getBoundingClientRect();
+            return {
+                x: (e.clientX - rect.left) * (this.width / Math.max(1, rect.width)),
+                y: (e.clientY - rect.top) * (this.height / Math.max(1, rect.height))
+            };
+        };
+
+        this.canvas.addEventListener("mousemove", (e) => {
+            if (this.state === GAME_STATES.VICTORY) {
+                const pt = toCanvasPoint(e);
+                const rects = this.renderer.getVictoryButtonRects();
+                const hit = rects.findIndex((r) => pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h);
+                this.victoryHoveredOption = hit;
+                if (hit >= 0) this.victorySelectedOption = hit;
+                this.canvas.style.cursor = hit >= 0 ? "pointer" : "default";
+            } else if (this.state === GAME_STATES.TITLE) {
+                const pt = toCanvasPoint(e);
+                const r = this.renderer.getTitleStartRect();
+                const inside = pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h;
+                this.canvas.style.cursor = inside ? "pointer" : "default";
+            } else {
+                this.victoryHoveredOption = -1;
+                this.canvas.style.cursor = "default";
+            }
+        });
+
+        this.canvas.addEventListener("click", (e) => {
+            if (this.levelManager.transition.active) return;
+            const pt = toCanvasPoint(e);
+            if (this.state === GAME_STATES.VICTORY) {
+                const rects = this.renderer.getVictoryButtonRects();
+                const hit = rects.findIndex((r) => pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h);
+                if (hit >= 0) {
+                    this.audio.unlock();
+                    if (typeof this.audio.playMenuClick === "function") this.audio.playMenuClick();
+                    this._activateVictoryOption(hit);
+                }
+            } else if (this.state === GAME_STATES.TITLE) {
+                const r = this.renderer.getTitleStartRect();
+                if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+                    this.audio.unlock();
+                    if (typeof this.audio.playMenuClick === "function") this.audio.playMenuClick();
+                    this.startGame();
+                }
+            }
+        });
     }
 
     _syncUI() {
@@ -120,6 +186,10 @@ class Game {
         }
         if (this.ui.btnPause) {
             this.ui.btnPause.textContent = this.state === GAME_STATES.PAUSED ? "Resume" : "Pause";
+            this.ui.btnPause.disabled = this.state !== GAME_STATES.PLAYING && this.state !== GAME_STATES.PAUSED;
+        }
+        if (this.ui.btnMenu) {
+            this.ui.btnMenu.disabled = this.state === GAME_STATES.TITLE;
         }
         this._renderLevelMenu();
     }
@@ -159,13 +229,16 @@ class Game {
         this.level = this.levelManager.loadLevel(index, options);
         this.channels.clear();
         this.particles.particles.length = 0;
+        if (this.particles.rings) this.particles.rings.length = 0;
         this.chronos.active = false;
         this.chronos.remaining = 0;
         this.chronos.cooldown = 0;
+        this._chronosTrailTimer = 0;
         this._syncUI();
     }
 
     transitionToLevel(index) {
+        this.canvas.style.cursor = "default";
         this.levelManager.beginTransition(
             index,
             (targetIdx) => {
@@ -176,7 +249,35 @@ class Game {
         );
     }
 
+    transitionToMainMenu() {
+        this.canvas.style.cursor = "default";
+        this.victoryHoveredOption = -1;
+        this.levelManager.beginTransition(
+            0,
+            () => {
+                this.loadLevel(0);
+                this.state = GAME_STATES.TITLE;
+                this._syncUI();
+            }
+        );
+    }
+
+    replayCampaign() {
+        this.victorySelectedOption = 0;
+        this.victoryHoveredOption = -1;
+        this.transitionToLevel(0);
+    }
+
+    _activateVictoryOption(index) {
+        if (index === 1) {
+            this.transitionToMainMenu();
+        } else {
+            this.replayCampaign();
+        }
+    }
+
     startGame() {
+        this.canvas.style.cursor = "default";
         this.loadLevel(0);
         this.state = GAME_STATES.PLAYING;
         this._syncUI();
@@ -186,6 +287,7 @@ class Game {
         this.level = this.levelManager.resetLevel({ useCheckpoint });
         this.channels.clear();
         this.particles.particles.length = 0;
+        if (this.particles.rings) this.particles.rings.length = 0;
         this.chronos.active = false;
         this.chronos.remaining = 0;
         this.chronos.cooldown = 0;
@@ -294,6 +396,8 @@ class Game {
                 } else {
                     this.state = GAME_STATES.VICTORY;
                     this.completeTimer = 0;
+                    this.victorySelectedOption = 0;
+                    this.victoryHoveredOption = -1;
                     this._syncUI();
                 }
             }
@@ -302,12 +406,35 @@ class Game {
 
         if (this.state === GAME_STATES.VICTORY) {
             this.completeTimer = (this.completeTimer || 0) + dt;
+            this._victorySparkTimer = (this._victorySparkTimer || 0) - dt;
+            if (this._victorySparkTimer <= 0) {
+                this._victorySparkTimer = 0.72;
+                if (typeof this.particles.emitSparkBurst === "function") {
+                    const rx = 140 + Math.random() * (this.width - 280);
+                    const ry = 90 + Math.random() * 190;
+                    this.particles.emitSparkBurst(rx, ry, 7);
+                }
+            }
             this.particles.update(dt, false);
             if (this.level) {
                 this.level.player.animController.update(dt);
             }
-            if (this.input.wasAnyPressed(["Space", "Enter"])) {
-                this.transitionToLevel(0);
+            if (this.input.wasAnyPressed(["ArrowLeft", "KeyA"])) {
+                if (this.victorySelectedOption !== 0 && typeof this.audio.playMenuClick === "function") {
+                    this.audio.playMenuClick();
+                }
+                this.victorySelectedOption = 0;
+            } else if (this.input.wasAnyPressed(["ArrowRight", "KeyD"])) {
+                if (this.victorySelectedOption !== 1 && typeof this.audio.playMenuClick === "function") {
+                    this.audio.playMenuClick();
+                }
+                this.victorySelectedOption = 1;
+            } else if (this.input.wasPressed("KeyR")) {
+                if (typeof this.audio.playMenuClick === "function") this.audio.playMenuClick();
+                this.replayCampaign();
+            } else if (this.input.wasAnyPressed(["Space", "Enter"])) {
+                if (typeof this.audio.playMenuClick === "function") this.audio.playMenuClick();
+                this._activateVictoryOption(this.victorySelectedOption);
             }
             return;
         }
@@ -320,10 +447,23 @@ class Game {
     _updateChronos(dt) {
         if (this.chronos.active) {
             this.chronos.remaining -= dt;
+            if (this.level && typeof this.particles.emitChronosTrail === "function") {
+                const pl = this.level.player;
+                if (Math.hypot(pl.vx, pl.vy) > 55) {
+                    this._chronosTrailTimer = (this._chronosTrailTimer || 0) - dt;
+                    if (this._chronosTrailTimer <= 0) {
+                        this._chronosTrailTimer = 0.065;
+                        this.particles.emitChronosTrail(pl.x + pl.w * 0.5, pl.y + pl.h * 0.5);
+                    }
+                }
+            }
             if (this.chronos.remaining <= 0) {
                 this.chronos.active = false;
                 this.chronos.remaining = 0;
                 this.chronos.cooldown = this.chronos.maxCooldown;
+                if (typeof this.audio.playChronosEnd === "function") {
+                    this.audio.playChronosEnd();
+                }
             }
         } else {
             if (this.chronos.cooldown > 0) {
@@ -525,16 +665,27 @@ class Game {
         const completion = this.levelManager.evaluateCompletion(lvl, collectedCount);
         if (completion.exited) {
             lvl.player.animController.triggerVictory(true);
+            this.completeTimer = 0;
+            const { hasNext } = this.levelManager.completeCurrentLevel(lvl);
             if (typeof this.particles.emitVictoryFountain === "function") {
-                this.particles.emitVictoryFountain(lvl.exitPortal.x + lvl.exitPortal.w * 0.5, lvl.exitPortal.y + 18);
+                this.particles.emitVictoryFountain(lvl.exitPortal.x + lvl.exitPortal.w * 0.5, lvl.exitPortal.y + 18, hasNext ? 28 : 42);
+                if (!hasNext) {
+                    this.particles.emitVictoryFountain(this.width * 0.28, 320, 20);
+                    this.particles.emitVictoryFountain(this.width * 0.72, 320, 20);
+                }
             } else {
                 this.particles.emitRuneBurst(lvl.player.x + lvl.player.w * 0.5, lvl.player.y + 8, 22);
             }
-            if (typeof this.audio.playVictoryFanfare === "function") {
+            if (!hasNext && typeof this.audio.playGrandVictory === "function") {
+                this.audio.playGrandVictory();
+            } else if (typeof this.audio.playVictoryFanfare === "function") {
                 this.audio.playVictoryFanfare();
             }
-            this.completeTimer = 0;
-            const { hasNext } = this.levelManager.completeCurrentLevel(lvl);
+            if (!hasNext) {
+                this.victorySelectedOption = 0;
+                this.victoryHoveredOption = -1;
+                this._victorySparkTimer = 0.25;
+            }
             this._syncUI();
             this.state = hasNext ? GAME_STATES.LEVEL_COMPLETE : GAME_STATES.VICTORY;
         }
@@ -566,6 +717,10 @@ class Game {
                 totalScore: this.levelManager.getTotalScore(),
                 completeTimer: this.completeTimer || 0,
                 bestScores: this.levelManager.bestScores,
+                completedCount: this.levelManager.completedIndices.size,
+                totalLevels: this.levelManager.count,
+                victorySelectedOption: this.victorySelectedOption,
+                victoryHoveredOption: this.victoryHoveredOption,
                 nextLevelSummary: this.levelManager.currentIndex + 1 < this.levelManager.count
                     ? this.levelManager.levels[this.levelManager.currentIndex + 1]
                     : null

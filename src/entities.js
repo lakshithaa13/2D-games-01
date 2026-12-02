@@ -381,7 +381,10 @@ class Checkpoint {
     update(dt, player, audio, particles) {
         if (!this.activated && CollisionSystem.intersects(player, this)) {
             this.activated = true;
-            if (audio) audio.playSwitch();
+            if (audio) {
+                if (typeof audio.playCheckpoint === "function") audio.playCheckpoint();
+                else audio.playSwitch();
+            }
             if (particles) particles.emitRuneBurst(this.x + this.w * 0.5, this.y + 10, 12);
             return true;
         }

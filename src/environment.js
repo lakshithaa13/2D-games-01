@@ -102,8 +102,17 @@ class EnvironmentRenderer {
         // Layers 1 + 2
         ctx.drawImage(baked.backCanvas, 0, 0);
 
+        // Level 5 twilight eclipse sky & animated background mechanisms
+        if (level.index === 4) {
+            this._renderLevel5EclipseSky(ctx, level.environment, time, chronosActive);
+        }
+
         // Animated solar / astral bloom behind middle pillars
         this._renderSunBloom(ctx, level.environment, time, chronosActive);
+
+        if (level.index === 4) {
+            this._renderLevel5AnimatedDecor(ctx, level.environment, time, chronosActive);
+        }
 
         // Layer 3 (Middle-ground pillars)
         ctx.drawImage(baked.midCanvas, 0, 0);
@@ -682,6 +691,118 @@ class EnvironmentRenderer {
         ctx.beginPath();
         ctx.arc(sun.x, sun.y, sun.r * 2.6 * pulse, 0, Math.PI * 2);
         ctx.fill();
+    }
+
+    _renderLevel5EclipseSky(ctx, env, time, chronosActive) {
+        const t = time * (chronosActive ? 0.35 : 1);
+        const sun = env.sun || { x: 480, y: 108, r: 52 };
+
+        ctx.save();
+        // Twinkling twilight stars in the upper eclipse sky
+        for (let i = 0; i < 28; i++) {
+            const sx = ((i * 173 + 41) % (this.width - 40)) + 20;
+            const sy = ((i * 89 + 19) % 190) + 14;
+            if (Math.hypot(sx - sun.x, sy - sun.y) < sun.r * 1.45) continue;
+            const twinkle = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * (1.2 + (i % 4) * 0.45) + i * 1.7));
+            ctx.globalAlpha = twinkle;
+            ctx.fillStyle = i % 5 === 0 ? "#8efbf4" : "#ffe7bd";
+            ctx.beginPath();
+            ctx.arc(sx, sy, (i % 3 === 0 ? 1.6 : 1.0), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Rotating celestial eclipse corona & counter-rotating Chronos ring
+        ctx.globalAlpha = 1;
+        ctx.translate(sun.x, sun.y);
+
+        // Dark eclipse core occluding center of sun
+        const coreGrad = ctx.createRadialGradient(0, 0, sun.r * 0.2, 0, 0, sun.r * 0.92);
+        coreGrad.addColorStop(0, "#121022");
+        coreGrad.addColorStop(0.76, "#241932");
+        coreGrad.addColorStop(1, "rgba(255, 198, 108, 0.85)");
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, sun.r * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer golden corona ring
+        ctx.save();
+        ctx.rotate(t * 0.14);
+        ctx.strokeStyle = chronosActive ? "rgba(126, 252, 244, 0.55)" : "rgba(255, 212, 132, 0.48)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([12, 9]);
+        ctx.beginPath();
+        ctx.arc(0, 0, sun.r * 1.08, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (let k = 0; k < 6; k++) {
+            const ang = (Math.PI * 2 * k) / 6;
+            const rx = Math.cos(ang) * (sun.r * 1.08);
+            const ry = Math.sin(ang) * (sun.r * 1.08);
+            ctx.fillStyle = k % 2 === 0 ? "#9efffa" : "#ffd88b";
+            ctx.beginPath();
+            ctx.arc(rx, ry, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // Inner counter-rotating teal astral ring
+        ctx.save();
+        ctx.rotate(-t * 0.24);
+        ctx.strokeStyle = "rgba(108, 245, 238, 0.38)";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(0, 0, sun.r * 0.9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    _renderLevel5AnimatedDecor(ctx, env, time, chronosActive) {
+        const t = time * (chronosActive ? 0.35 : 1);
+        ctx.save();
+
+        // Live rotating astrolabe arm & glyph pulse over Level 5 center chamber
+        for (const mech of env.mechanicals || []) {
+            if (mech.kind === "astrolabe") {
+                ctx.save();
+                ctx.translate(mech.x, mech.y);
+                ctx.rotate(t * 0.22);
+                ctx.strokeStyle = chronosActive ? "rgba(126, 255, 248, 0.48)" : "rgba(255, 206, 118, 0.35)";
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([8, 10]);
+                ctx.beginPath();
+                ctx.arc(0, 0, mech.r * 0.86, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                for (let i = 0; i < 4; i++) {
+                    const a = (Math.PI * 0.5) * i;
+                    ctx.fillStyle = chronosActive ? "#8efffa" : "#ffcf76";
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * mech.r * 0.86, Math.sin(a) * mech.r * 0.86, 2.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Pulsing turquoise runes on the central monolith
+        for (const m of env.monoliths || []) {
+            const cx = m.x + m.w * 0.5;
+            const cy = m.y + m.h * 0.42;
+            const pulse = 0.35 + 0.35 * Math.sin(t * 2.2);
+            const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 34);
+            glow.addColorStop(0, `rgba(104, 248, 240, ${pulse * 0.48})`);
+            glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
     }
 
     _renderVolumetricSunbeams(ctx, palette, env, time, chronosActive) {

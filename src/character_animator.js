@@ -335,14 +335,25 @@ class ExplorerCharacterRenderer {
 
         // Victory / Chronos radiant aura behind character
         if (pose.victoryGlow > 0.05 || chronosActive) {
-            const auraR = pose.victoryGlow > 0.05 ? 42 : 34;
+            const auraR = pose.victoryGlow > 0.05 ? 44 : 36;
             const aura = ctx.createRadialGradient(4, -26, 4, 4, -26, auraR);
-            aura.addColorStop(0, pose.victoryGlow > 0.05 ? "rgba(168, 255, 248, 0.58)" : "rgba(120, 245, 238, 0.38)");
+            aura.addColorStop(0, pose.victoryGlow > 0.05 ? "rgba(168, 255, 248, 0.62)" : "rgba(120, 245, 238, 0.40)");
             aura.addColorStop(1, "rgba(0, 0, 0, 0)");
             ctx.fillStyle = aura;
             ctx.beginPath();
             ctx.arc(4, -26, auraR, 0, Math.PI * 2);
             ctx.fill();
+
+            // Orbiting Chronos energy glyph ring
+            ctx.save();
+            ctx.strokeStyle = pose.victoryGlow > 0.05 ? "rgba(255, 224, 146, 0.55)" : "rgba(124, 252, 244, 0.45)";
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([7, 6]);
+            ctx.beginPath();
+            ctx.ellipse(2, -25, 21, 13, Math.sin(player.animTime * 1.4) * 0.25, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
         }
 
         const hipY = -17 + pose.torsoBob;

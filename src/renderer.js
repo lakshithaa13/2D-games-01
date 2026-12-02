@@ -6,6 +6,7 @@
 class ParticleSystem {
     constructor() {
         this.particles = [];
+        this.rings = [];
         this.ambientMotes = Array.from({ length: 34 }, () => ({
             x: Math.random() * 960,
             y: Math.random() * 540,
@@ -98,6 +99,32 @@ class ParticleSystem {
         });
     }
 
+    emitJumpRing(x, y, color = "rgba(247, 212, 148, 0.72)") {
+        this.rings.push({
+            x,
+            y,
+            rx: 7,
+            ry: 2.5,
+            maxRx: 22,
+            life: 0.28,
+            maxLife: 0.28,
+            color
+        });
+    }
+
+    emitChronosTrail(x, y) {
+        this.particles.push({
+            x: x + (Math.random() - 0.5) * 8,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -18 - Math.random() * 20,
+            r: 2.0 + Math.random() * 1.8,
+            life: 0.26 + Math.random() * 0.14,
+            maxLife: 0.4,
+            color: Math.random() > 0.35 ? "#6cf9f0" : "#ffe08c"
+        });
+    }
+
     update(dt, chronosActive) {
         const timeScale = chronosActive ? 0.35 : 1;
         for (const m of this.ambientMotes) {
@@ -110,6 +137,14 @@ class ParticleSystem {
             }
             if (m.x < -10) m.x = 970;
             if (m.x > 970) m.x = -10;
+        }
+
+        for (let i = this.rings.length - 1; i >= 0; i--) {
+            const ring = this.rings[i];
+            ring.life -= dt;
+            if (ring.life <= 0) {
+                this.rings.splice(i, 1);
+            }
         }
 
         for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -133,6 +168,18 @@ class ParticleSystem {
             ctx.beginPath();
             ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
             ctx.fill();
+        }
+
+        for (const r of this.rings) {
+            const p = 1 - Math.max(0, r.life / r.maxLife);
+            const curRx = r.rx + (r.maxRx - r.rx) * p;
+            const curRy = r.ry + 3.5 * p;
+            ctx.globalAlpha = Math.max(0, 1 - p);
+            ctx.strokeStyle = r.color;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.ellipse(r.x, r.y, curRx, curRy, 0, 0, Math.PI * 2);
+            ctx.stroke();
         }
 
         for (const p of this.particles) {
@@ -183,7 +230,7 @@ class IllustratedRenderer {
 
         if (!level) {
             particles.render(ctx, false);
-            this._renderTitleOverlay(ctx);
+            this._renderTitleOverlay(ctx, options);
             return;
         }
 
@@ -234,7 +281,7 @@ class IllustratedRenderer {
         }
 
         if (state === "TITLE") {
-            this._renderTitleOverlay(ctx);
+            this._renderTitleOverlay(ctx, options);
         } else if (state === "PAUSED") {
             const collectedP = level.shards.filter((s) => s.collected).length;
             this._renderModalOverlay(ctx, "Chamber Paused", `Level ${level.roman} • Shards: ${collectedP}/${level.shards.length} • Score: ${level.score || 0}`, [
@@ -943,54 +990,13 @@ class IllustratedRenderer {
             ctx.save();
             const cx = e.x + e.w * 0.5;
             const cy = e.y + e.h * 0.5;
-
-            // Ground shadow when not hovering
-            if (!e.hover) {
-                ctx.fillStyle = "rgba(14, 7, 3, 0.36)";
-                ctx.beginPath();
-                ctx.ellipse(cx, e.y + e.h + 1, e.w * 0.48, 3.5, 0, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Articulated bronze legs or hovering Chronos wings
-            ctx.strokeStyle = e.frozen ? "#7dfaf2" : "#b97f42";
-            ctx.lineWidth = 2;
-            if (e.hover) {
-                const flap = Math.sin(e.animPhase * 1.4) * 5;
-                ctx.beginPath();
-                ctx.moveTo(cx - 6, cy - 2);
-                ctx.quadraticCurveTo(e.x - 6, cy - 10 + flap, e.x - 4, cy + 4);
-                ctx.moveTo(cx + 6, cy - 2);
-                ctx.quadraticCurveTo(e.x + e.w + 6, cy - 10 - flap, e.x + e.w + 4, cy + 4);
-                ctx.stroke();
-            } else {
-                for (let i = -1; i <= 1; i++) {
-                    const stride = Math.sin(e.animPhase + i * 1.2) * 3;
-                    ctx.beginPath();
-                    ctx.moveTo(cx + i * 6, cy + 4);
-                    ctx.lineTo(cx + i * 7 + stride, e.y + e.h + 1);
-                    ctx.stroke();
-                }
-            }
-
-            // Metallic scarab carapace
-            const shellGrad = ctx.createLinearGradient(e.x, e.y, e.x, e.y + e.h);
-            shellGrad.addColorStop(0, e.frozen ? "#6cb9c4" : "#d9a259");
-            shellGrad.addColorStop(0.55, e.frozen ? "#336778" : "#6f4421");
-            shellGrad.addColorStop(1, "#2a160c");
-            ctx.fillStyle = shellGrad;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy, e.w * 0.48, e.h * 0.44, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = e.frozen ? "#9efff9" : "#f5cf87";
-            ctx.lineWidth = 1.4;
-            ctx.stroke();
+            const alerting = e.aiState === "chase" || e.aiState === "windup";
 
             // Ground-scan sight beam when active
             if (!e.frozen) {
-                const beamLen = e.aiState === "chase" ? 72 : 52;
+                const beamLen = e.aiState === "chase" ? 78 : 54;
                 const beamGrad = ctx.createLinearGradient(cx, cy, cx + e.direction * beamLen, cy);
-                beamGrad.addColorStop(0, e.aiState === "chase" ? "rgba(255, 78, 48, 0.28)" : "rgba(247, 178, 86, 0.16)");
+                beamGrad.addColorStop(0, alerting ? "rgba(255, 78, 48, 0.30)" : "rgba(247, 178, 86, 0.16)");
                 beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
                 ctx.fillStyle = beamGrad;
                 ctx.beginPath();
@@ -1002,9 +1008,117 @@ class IllustratedRenderer {
                 ctx.fill();
             }
 
+            if (e.hover || e.kind === "wisp") {
+                // Storm Wisp: trailing astral motes + counter-rotating Chronos-eclipse core
+                if (!e.frozen) {
+                    for (let m = 1; m <= 3; m++) {
+                        const tx = cx - e.direction * m * 8.5;
+                        const ty = cy + Math.sin(e.animPhase * 1.4 - m * 0.8) * 3.5;
+                        ctx.globalAlpha = 0.45 / m;
+                        ctx.fillStyle = alerting ? "#ff7a54" : "#8e7bff";
+                        ctx.beginPath();
+                        ctx.arc(tx, ty, 5.5 - m, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.globalAlpha = 1;
+                }
+
+                // Ethereal energy halo
+                const wispHalo = ctx.createRadialGradient(cx, cy, 2, cx, cy, 20);
+                wispHalo.addColorStop(0, e.frozen ? "rgba(140, 255, 247, 0.72)" : (alerting ? "rgba(255, 112, 72, 0.65)" : "rgba(155, 118, 255, 0.56)"));
+                wispHalo.addColorStop(1, "rgba(0, 0, 0, 0)");
+                ctx.fillStyle = wispHalo;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Counter-rotating rune rings & sculpted wings
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(e.animPhase * 0.45);
+                ctx.strokeStyle = e.frozen ? "#7dfaf2" : (alerting ? "#ffb466" : "#b89bff");
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+
+                const flap = Math.sin(e.animPhase * 1.4) * 5.5;
+                ctx.strokeStyle = e.frozen ? "#8bfef7" : "#d8b46e";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx - 6, cy - 2);
+                ctx.quadraticCurveTo(e.x - 7, cy - 11 + flap, e.x - 4, cy + 5);
+                ctx.moveTo(cx + 6, cy - 2);
+                ctx.quadraticCurveTo(e.x + e.w + 7, cy - 11 - flap, e.x + e.w + 4, cy + 5);
+                ctx.stroke();
+
+                // Dark metallic eye orb
+                const orb = ctx.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, 10);
+                orb.addColorStop(0, e.frozen ? "#9efffa" : "#62356d");
+                orb.addColorStop(1, e.frozen ? "#245766" : "#22122b");
+                ctx.fillStyle = orb;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 9.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = e.frozen ? "#a4fff9" : "#f5cf87";
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+            } else {
+                // Ground Sand Scarab: shadow, scuttling bronze legs, pincers & parting wing-shells
+                ctx.fillStyle = "rgba(14, 7, 3, 0.36)";
+                ctx.beginPath();
+                ctx.ellipse(cx, e.y + e.h + 1, e.w * 0.48, 3.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = e.frozen ? "#7dfaf2" : "#b97f42";
+                ctx.lineWidth = 2;
+                for (let i = -1; i <= 1; i++) {
+                    const stride = Math.sin(e.animPhase + i * 1.2) * 3.4;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + i * 6, cy + 4);
+                    ctx.lineTo(cx + i * 7 + stride, e.y + e.h + 1);
+                    ctx.stroke();
+                }
+
+                // Front mandibles
+                const pincerSnap = alerting ? Math.sin(e.animPhase * 2.2) * 2.4 : Math.sin(e.animPhase * 0.8) * 1.0;
+                ctx.strokeStyle = e.frozen ? "#94fff8" : "#f2c678";
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(cx + e.direction * 11, cy);
+                ctx.lineTo(cx + e.direction * 16, cy - 3 - pincerSnap);
+                ctx.moveTo(cx + e.direction * 11, cy + 3);
+                ctx.lineTo(cx + e.direction * 16, cy + 5 + pincerSnap);
+                ctx.stroke();
+
+                // Metallic scarab carapace + glowing seam when alerting
+                const shellGrad = ctx.createLinearGradient(e.x, e.y, e.x, e.y + e.h);
+                shellGrad.addColorStop(0, e.frozen ? "#6cb9c4" : "#d9a259");
+                shellGrad.addColorStop(0.55, e.frozen ? "#336778" : "#6f4421");
+                shellGrad.addColorStop(1, "#2a160c");
+                ctx.fillStyle = shellGrad;
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, e.w * 0.48, e.h * 0.44, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = e.frozen ? "#9efff9" : "#f5cf87";
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+
+                if (!e.frozen && alerting) {
+                    ctx.strokeStyle = "rgba(255, 118, 64, 0.85)";
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - e.direction * 10, cy - 1);
+                    ctx.lineTo(cx + e.direction * 4, cy - 1);
+                    ctx.stroke();
+                }
+            }
+
             // Glowing directional eye core + windup/chase aggro telegraph
-            const eyeX = cx + e.direction * 7;
-            const alerting = e.aiState === "chase" || e.aiState === "windup";
+            const eyeX = cx + e.direction * (e.hover ? 4.5 : 7);
             ctx.fillStyle = e.frozen ? "#8cfff7" : (alerting ? "#ff3e29" : "#ff7e42");
             ctx.beginPath();
             ctx.arc(eyeX, cy - 1, alerting ? 4.0 : 3.2, 0, Math.PI * 2);
@@ -1375,13 +1489,37 @@ class IllustratedRenderer {
         return entry ? entry.text : level.hint;
     }
 
-    _renderTitleOverlay(ctx) {
+    getTitleStartRect() {
+        const cardW = 540;
+        const cardH = 304;
+        const x = (this.width - cardW) * 0.5;
+        const y = (this.height - cardH) * 0.5;
+        return { x: x + (cardW - 260) * 0.5, y: y + 234, w: 260, h: 38 };
+    }
+
+    getVictoryButtonRects() {
+        const cardW = 580;
+        const cardH = 382;
+        const cx = this.width * 0.5;
+        const y = this.height * 0.5 - cardH * 0.5;
+        const btnW = 176;
+        const btnH = 38;
+        const gap = 18;
+        const startX = cx - (btnW * 2 + gap) * 0.5;
+        const btnY = y + 286;
+        return [
+            { x: startX, y: btnY, w: btnW, h: btnH, id: "replay", label: "↻ Replay Campaign" },
+            { x: startX + btnW + gap, y: btnY, w: btnW, h: btnH, id: "menu", label: "⌂ Main Menu" }
+        ];
+    }
+
+    _renderTitleOverlay(ctx, options = {}) {
         ctx.save();
         ctx.fillStyle = "rgba(16, 9, 5, 0.64)";
         ctx.fillRect(0, 0, this.width, this.height);
 
         const cardW = 540;
-        const cardH = 290;
+        const cardH = 304;
         const x = (this.width - cardW) * 0.5;
         const y = (this.height - cardH) * 0.5;
 
@@ -1400,26 +1538,42 @@ class IllustratedRenderer {
         ctx.textAlign = "center";
         ctx.fillStyle = "#5ce8de";
         ctx.font = "600 12px system-ui, sans-serif";
-        ctx.fillText("2D ILLUSTRATED PUZZLE PLATFORMER", this.width * 0.5, y + 48);
+        ctx.fillText("2D ILLUSTRATED PUZZLE PLATFORMER", this.width * 0.5, y + 44);
 
         ctx.fillStyle = "#fce7bf";
         ctx.font = "bold 40px Georgia, serif";
-        ctx.fillText("OBELISK", this.width * 0.5, y + 98);
+        ctx.fillText("OBELISK", this.width * 0.5, y + 92);
 
         ctx.fillStyle = "#e7b86b";
         ctx.font = "italic 22px Georgia, serif";
-        ctx.fillText("Sands of Time", this.width * 0.5, y + 128);
+        ctx.fillText("Sands of Time", this.width * 0.5, y + 122);
 
         ctx.fillStyle = "#d9c2a3";
         ctx.font = "14px system-ui, sans-serif";
-        ctx.fillText("Traverse five sunlit temple chambers, bend time with Chronos Pulse,", this.width * 0.5, y + 172);
-        ctx.fillText("and awaken the ancient Obelisk.", this.width * 0.5, y + 194);
+        ctx.fillText("Traverse five sunlit temple chambers, bend time with Chronos Pulse,", this.width * 0.5, y + 162);
+        ctx.fillText("and awaken the ancient Obelisk.", this.width * 0.5, y + 184);
 
-        const pulse = 0.85 + 0.15 * Math.sin(this.time * 4);
-        ctx.globalAlpha = pulse;
-        ctx.fillStyle = "#5ce8de";
-        ctx.font = "bold 16px system-ui, sans-serif";
-        ctx.fillText("Press SPACE or ENTER to Begin Expedition", this.width * 0.5, y + 246);
+        const completedCount = options.completedCount || 0;
+        const totalScore = options.totalScore || 0;
+        if (completedCount > 0 || totalScore > 0) {
+            ctx.fillStyle = "#e9ca93";
+            ctx.font = "600 11.5px system-ui, sans-serif";
+            ctx.fillText(`Expedition Record: ${completedCount} / ${options.totalLevels || 5} Chambers   •   Best Score: ${totalScore} pts`, this.width * 0.5, y + 214);
+        }
+
+        const btn = this.getTitleStartRect();
+        const pulse = 0.88 + 0.12 * Math.sin(this.time * 4);
+        ctx.fillStyle = `rgba(92, 232, 222, ${0.14 * pulse})`;
+        ctx.beginPath();
+        ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 19);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(103, 247, 238, ${0.75 * pulse})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = "#9efffa";
+        ctx.font = "bold 14.5px system-ui, sans-serif";
+        ctx.fillText("Begin Expedition (Space / Enter)", this.width * 0.5, btn.y + 24);
         ctx.restore();
     }
 
@@ -1583,13 +1737,14 @@ class IllustratedRenderer {
         const ease = 1 - Math.pow(1 - t, 3);
 
         ctx.save();
-        ctx.fillStyle = `rgba(10, 8, 16, ${0.78 * ease})`;
+        ctx.fillStyle = `rgba(10, 8, 16, ${0.8 * ease})`;
         ctx.fillRect(0, 0, this.width, this.height);
 
         // Radiant solar-eclipse halo behind card
-        const halo = ctx.createRadialGradient(this.width * 0.5, this.height * 0.5, 40, this.width * 0.5, this.height * 0.5, 340);
-        halo.addColorStop(0, `rgba(103, 247, 238, ${0.18 * ease})`);
-        halo.addColorStop(0.55, `rgba(255, 198, 102, ${0.12 * ease})`);
+        const haloPulse = 1 + Math.sin(this.time * 2.1) * 0.04;
+        const halo = ctx.createRadialGradient(this.width * 0.5, this.height * 0.5, 40, this.width * 0.5, this.height * 0.5, 360 * haloPulse);
+        halo.addColorStop(0, `rgba(103, 247, 238, ${0.22 * ease})`);
+        halo.addColorStop(0.5, `rgba(255, 198, 102, ${0.15 * ease})`);
         halo.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.fillStyle = halo;
         ctx.fillRect(0, 0, this.width, this.height);
@@ -1599,13 +1754,13 @@ class IllustratedRenderer {
         ctx.scale(scale, scale);
         ctx.globalAlpha = ease;
 
-        const cardW = 540;
-        const cardH = 342;
+        const cardW = 580;
+        const cardH = 382;
         const x = -cardW * 0.5;
         const y = -cardH * 0.5;
 
         const panel = ctx.createLinearGradient(x, y, x, y + cardH);
-        panel.addColorStop(0, "rgba(44, 28, 46, 0.97)");
+        panel.addColorStop(0, "rgba(44, 28, 48, 0.97)");
         panel.addColorStop(0.55, "rgba(38, 22, 20, 0.98)");
         panel.addColorStop(1, "rgba(18, 11, 9, 0.99)");
         ctx.fillStyle = panel;
@@ -1613,7 +1768,7 @@ class IllustratedRenderer {
         ctx.roundRect(x, y, cardW, cardH, 18);
         ctx.fill();
 
-        ctx.strokeStyle = "rgba(244, 201, 118, 0.84)";
+        ctx.strokeStyle = "rgba(244, 201, 118, 0.86)";
         ctx.lineWidth = 2.2;
         ctx.stroke();
 
@@ -1623,28 +1778,50 @@ class IllustratedRenderer {
         ctx.roundRect(x + 7, y + 7, cardW - 14, cardH - 14, 13);
         ctx.stroke();
 
-        // Eclipse & Obelisk crown emblem
+        // Eclipse & Obelisk crown emblem with animated orbital shimmer
+        ctx.save();
+        ctx.translate(0, y + 28);
         ctx.fillStyle = "#ffe09b";
         ctx.beginPath();
-        ctx.arc(0, y + 29, 10, 0, Math.PI * 2);
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
         ctx.fill();
+        ctx.rotate(this.time * 0.6);
+        ctx.strokeStyle = "rgba(103, 247, 238, 0.65)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
         ctx.fillStyle = "#67f7ee";
         ctx.beginPath();
-        ctx.moveTo(0, y + 17);
-        ctx.lineTo(6, y + 29);
-        ctx.lineTo(0, y + 41);
-        ctx.lineTo(-6, y + 29);
+        ctx.moveTo(0, y + 16);
+        ctx.lineTo(6, y + 28);
+        ctx.lineTo(0, y + 40);
+        ctx.lineTo(-6, y + 28);
         ctx.closePath();
         ctx.fill();
 
         ctx.textAlign = "center";
         ctx.fillStyle = "#fce7bf";
         ctx.font = "bold 26px Georgia, serif";
-        ctx.fillText("MASTER OF THE SANDS", 0, y + 70);
+        ctx.fillText("MASTER OF THE SANDS", 0, y + 66);
 
-        ctx.fillStyle = "#d9c5b2";
-        ctx.font = "13px system-ui, sans-serif";
-        ctx.fillText("All Five Ancient Obelisks Awakened Across the Desert", 0, y + 92);
+        // Completion Status Badge
+        const completedCount = options.completedCount || 5;
+        const totalLevels = options.totalLevels || 5;
+        ctx.fillStyle = "rgba(103, 247, 238, 0.14)";
+        ctx.beginPath();
+        ctx.roundRect(-200, y + 78, 400, 24, 12);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(103, 247, 238, 0.44)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = "#9efffa";
+        ctx.font = "bold 11px system-ui, sans-serif";
+        ctx.fillText(`GAME COMPLETE  •  ${completedCount} / ${totalLevels} CHAMBERS CONQUERED  •  ALL OBELISKS AWAKENED`, 0, y + 94);
 
         // Final Level V summary pills
         if (level) {
@@ -1653,73 +1830,112 @@ class IllustratedRenderer {
             const relicsTotal = (level.relics || []).length;
             const sec = Math.max(0, Math.round(level.elapsedTime || 0));
             const timeStr = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+            const cleanText = (level.deaths || 0) === 0 ? "FLAWLESS" : `${level.deaths} FALLS`;
             const finalPills = [
                 { label: "LEVEL V SHARDS", val: `${collected} / ${level.shards.length}` },
                 { label: "SUN RELICS", val: `${relicsGot} / ${relicsTotal}` },
-                { label: "SUMMIT TIME", val: timeStr }
+                { label: "SUMMIT TIME", val: timeStr },
+                { label: "FINAL RUN", val: cleanText }
             ];
-            const pw = 144;
-            const pGap = 14;
+            const pw = 120;
+            const pGap = 12;
             const startX = -(finalPills.length * pw + (finalPills.length - 1) * pGap) * 0.5;
             finalPills.forEach((p, idx) => {
                 const bx = startX + idx * (pw + pGap);
                 ctx.fillStyle = "rgba(14, 9, 10, 0.72)";
                 ctx.beginPath();
-                ctx.roundRect(bx, y + 108, pw, 40, 8);
+                ctx.roundRect(bx, y + 114, pw, 40, 8);
                 ctx.fill();
                 ctx.strokeStyle = "rgba(231, 184, 107, 0.3)";
                 ctx.stroke();
                 ctx.fillStyle = "#c4a782";
                 ctx.font = "600 9px system-ui, sans-serif";
-                ctx.fillText(p.label, bx + pw * 0.5, y + 123);
+                ctx.fillText(p.label, bx + pw * 0.5, y + 129);
                 ctx.fillStyle = "#fff1cf";
-                ctx.font = "bold 13.5px system-ui, sans-serif";
-                ctx.fillText(p.val, bx + pw * 0.5, y + 140);
+                ctx.font = "bold 13px system-ui, sans-serif";
+                ctx.fillText(p.val, bx + pw * 0.5, y + 146);
             });
         }
 
         // Five-Level Campaign Score Ledger (I - V)
         const romans = ["I", "II", "III", "IV", "V"];
         const bestScores = Array.isArray(options.bestScores) ? options.bestScores : [];
-        const cellW = 88;
+        const cellW = 94;
         const cellGap = 10;
         const rowStart = -(5 * cellW + 4 * cellGap) * 0.5;
         romans.forEach((rom, i) => {
             const cx = rowStart + i * (cellW + cellGap);
+            const cleared = (bestScores[i] || 0) > 0 || i === 4;
             ctx.fillStyle = i === 4 ? "rgba(103, 247, 238, 0.12)" : "rgba(20, 12, 8, 0.74)";
             ctx.beginPath();
-            ctx.roundRect(cx, y + 162, cellW, 46, 8);
+            ctx.roundRect(cx, y + 166, cellW, 46, 8);
             ctx.fill();
             ctx.strokeStyle = i === 4 ? "rgba(103, 247, 238, 0.5)" : "rgba(231, 184, 107, 0.28)";
             ctx.stroke();
 
             ctx.fillStyle = i === 4 ? "#8bfef7" : "#d8bb8f";
             ctx.font = "bold 10px system-ui, sans-serif";
-            ctx.fillText(`LVL ${rom}`, cx + cellW * 0.5, y + 179);
+            ctx.fillText(cleared ? `LVL ${rom}  ✓` : `LVL ${rom}`, cx + cellW * 0.5, y + 183);
 
             ctx.fillStyle = "#fff3d6";
             ctx.font = "bold 13px system-ui, sans-serif";
             const sc = bestScores[i] || 0;
-            ctx.fillText(`${sc}`, cx + cellW * 0.5, y + 198);
+            ctx.fillText(`${sc} pts`, cx + cellW * 0.5, y + 202);
         });
 
-        // Total Campaign Score pill
+        // Final Campaign Score banner
         const total = options.totalScore || 0;
-        ctx.fillStyle = "rgba(92, 232, 222, 0.14)";
+        ctx.fillStyle = "rgba(255, 206, 114, 0.14)";
         ctx.beginPath();
-        ctx.roundRect(-185, y + 224, 370, 34, 17);
+        ctx.roundRect(-200, y + 226, 400, 36, 18);
         ctx.fill();
-        ctx.strokeStyle = "rgba(103, 247, 238, 0.5)";
+        ctx.strokeStyle = "rgba(247, 204, 118, 0.58)";
+        ctx.lineWidth = 1.4;
         ctx.stroke();
-        ctx.fillStyle = "#9efffa";
-        ctx.font = "bold 15.5px system-ui, sans-serif";
-        ctx.fillText(`Total Expedition Score: ${total} pts`, 0, y + 246);
+        ctx.fillStyle = "#ffe8b2";
+        ctx.font = "bold 16.5px system-ui, sans-serif";
+        ctx.fillText(`Final Expedition Score: ${total} pts`, 0, y + 249);
 
-        const pulse = 0.8 + 0.2 * Math.sin(this.time * 4.5);
-        ctx.globalAlpha = pulse * ease;
-        ctx.fillStyle = "#fce7bf";
-        ctx.font = "bold 13.5px system-ui, sans-serif";
-        ctx.fillText("Press SPACE or ENTER to Play Again from Level I", 0, y + 294);
+        // Interactive Replay & Main Menu buttons
+        const rects = this.getVictoryButtonRects();
+        const selectedIdx = typeof options.victorySelectedOption === "number" ? options.victorySelectedOption : 0;
+        const hoveredIdx = typeof options.victoryHoveredOption === "number" ? options.victoryHoveredOption : -1;
+        const halfW = this.width * 0.5;
+        const halfH = this.height * 0.5;
+
+        rects.forEach((btn, idx) => {
+            const bx = btn.x - halfW;
+            const by = btn.y - halfH;
+            const isSelected = idx === selectedIdx || idx === hoveredIdx;
+            const primary = idx === 0;
+
+            const btnGrad = ctx.createLinearGradient(bx, by, bx, by + btn.h);
+            if (primary) {
+                btnGrad.addColorStop(0, isSelected ? "rgba(62, 168, 162, 0.92)" : "rgba(42, 114, 112, 0.85)");
+                btnGrad.addColorStop(1, isSelected ? "rgba(28, 92, 92, 0.96)" : "rgba(21, 64, 66, 0.92)");
+            } else {
+                btnGrad.addColorStop(0, isSelected ? "rgba(116, 74, 38, 0.94)" : "rgba(74, 46, 24, 0.88)");
+                btnGrad.addColorStop(1, isSelected ? "rgba(68, 40, 18, 0.98)" : "rgba(42, 25, 13, 0.94)");
+            }
+            ctx.fillStyle = btnGrad;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, btn.w, btn.h, 11);
+            ctx.fill();
+
+            ctx.strokeStyle = isSelected
+                ? (primary ? "#9efffa" : "#ffe19e")
+                : (primary ? "rgba(103, 247, 238, 0.5)" : "rgba(231, 184, 107, 0.45)");
+            ctx.lineWidth = isSelected ? 2 : 1.3;
+            ctx.stroke();
+
+            ctx.fillStyle = isSelected ? "#ffffff" : "#f7e7c8";
+            ctx.font = "bold 13.5px system-ui, sans-serif";
+            ctx.fillText(btn.label, bx + btn.w * 0.5, by + 24);
+        });
+
+        ctx.fillStyle = "#c8ac84";
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.fillText("Click a button or use  ← →  +  Enter / Space  •  R Quick Replay", 0, y + 354);
         ctx.restore();
     }
 
