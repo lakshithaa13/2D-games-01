@@ -237,10 +237,12 @@ class PlayerController {
             if (particles) particles.emitSandBurst(p.x + p.w * 0.5, p.y + p.h, 7);
         }
 
-        // Apply tuned gravity (slight hang-time lift in strong gusts keeps every jump achievable)
+        // Apply tuned gravity (apex hang-time + strong-gust lift keep every jump crisp and achievable)
         const jumpHeld = input.isAnyDown(["Space", "KeyW", "ArrowUp"]);
         let gravityScale = 1;
-        if (p.vy > 0) {
+        if (!p.onGround && Math.abs(p.vy) < 75 && jumpHeld) {
+            gravityScale = 0.88;
+        } else if (p.vy > 0) {
             gravityScale = cfg.fallGravityMultiplier;
         } else if (p.vy < -180 && !jumpHeld) {
             gravityScale = cfg.lowJumpGravityMultiplier;

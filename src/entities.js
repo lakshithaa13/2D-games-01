@@ -182,22 +182,25 @@ class StoneBlock {
         this.groundPlatform = null;
     }
 
-    update(dt, player, solids, bounds) {
+    update(dt, player, solids, bounds, input = null) {
         const prevX = this.x;
         const prevY = this.y;
 
-        // Horizontal push from player
-        const pushBand = { x: this.x - 3, y: this.y + 4, w: this.w + 6, h: this.h - 8 };
+        // Horizontal push from player (responsive even when player.vx was zeroed on contact)
+        const pushBand = { x: this.x - 4, y: this.y + 4, w: this.w + 8, h: this.h - 8 };
         let beingPushed = false;
+        const pressingRight = input ? input.isAnyDown(["ArrowRight", "KeyD"]) : player.vx > 0;
+        const pressingLeft = input ? input.isAnyDown(["ArrowLeft", "KeyA"]) : player.vx < 0;
         if (CollisionSystem.intersects(player, pushBand)) {
-            if (player.x + player.w * 0.5 < this.x + this.w * 0.5 && player.vx > 0) {
-                this.vx = Math.min(125, player.vx * 0.65);
+            if (player.x + player.w * 0.5 < this.x + this.w * 0.5 && (pressingRight || player.vx > 0)) {
+                this.vx = Math.min(125, Math.max(110, Math.abs(player.vx) * 0.65));
                 beingPushed = true;
-            } else if (player.x + player.w * 0.5 > this.x + this.w * 0.5 && player.vx < 0) {
-                this.vx = Math.max(-125, player.vx * 0.65);
+            } else if (player.x + player.w * 0.5 > this.x + this.w * 0.5 && (pressingLeft || player.vx < 0)) {
+                this.vx = -Math.min(125, Math.max(110, Math.abs(player.vx) * 0.65));
                 beingPushed = true;
             }
-        } else {
+        }
+        if (!beingPushed) {
             this.vx *= Math.pow(0.001, dt);
             if (Math.abs(this.vx) < 4) this.vx = 0;
         }
@@ -339,7 +342,7 @@ class ExitPortal {
 }
 
 class Obelisk {
-    constructor({ x, y, hidden = false, requireInteract = false, revealRadius = 155 }) {
+    constructor({ x, y, hidden = false, requireInteract = false, revealRadius = 155, requiredShards = null, label = "" }) {
         this.x = x;
         this.y = y;
         this.w = 54;
@@ -347,6 +350,8 @@ class Obelisk {
         this.hidden = Boolean(hidden);
         this.requireInteract = Boolean(requireInteract);
         this.revealRadius = revealRadius;
+        this.requiredShards = Number.isInteger(requiredShards) ? requiredShards : null;
+        this.label = label || "";
         this.discovered = !this.hidden;
         this.revealAnim = this.discovered ? 1 : 0;
         this.nearPlayer = false;
@@ -355,7 +360,7 @@ class Obelisk {
         this.charge = 0;
     }
 
-    update(dt, allShardsCollected, audio, player = null, input = null, particles = null) {
+    update(dt, allShardsCollected, audio, player = null, input = null, particles = null, collectedCount = null) {
         const cx = this.x + this.w * 0.5;
         const cy = this.y + this.h * 0.5;
         let interacted = false;
@@ -376,16 +381,19 @@ class Obelisk {
 
         const targetReveal = this.discovered ? 1 : 0;
         this.revealAnim += (targetReveal - this.revealAnim) * Math.min(1, dt * 4.5);
-        this.canAwaken = Boolean(allShardsCollected);
+        const shardGateMet = (this.requiredShards !== null && typeof collectedCount === "number")
+            ? collectedCount >= this.requiredShards
+            : Boolean(allShardsCollected);
+        this.canAwaken = shardGateMet;
 
         if (this.requireInteract) {
-            if (!this.awakened && this.discovered && allShardsCollected && this.nearPlayer && input && input.wasPressed("KeyE")) {
+            if (!this.awakened && this.discovered && shardGateMet && this.nearPlayer && input && input.wasPressed("KeyE")) {
                 this.awakened = true;
                 interacted = true;
                 if (audio) audio.playObeliskAwaken();
                 if (particles) particles.emitRuneBurst(cx, cy, 22);
             }
-        } else if (allShardsCollected && !this.awakened) {
+        } else if (shardGateMet && !this.awakened) {
             this.awakened = true;
             if (audio) audio.playObeliskAwaken();
         }
@@ -402,6 +410,64 @@ class Obelisk {
     }
 }
 
+class SandSentinel {
+    constructor({
+        x,
+        y,
+        w = 28,
+        h = 22,
+        patrolMinX = x - 40,
+        patrolMaxX = x + 68,
+        speed = 58,
+        direction = 1,
+        hover = false,
+        chronosFreeze = true,
+        kind = "scarab"
+    }) {
+        this.x = x;
+        this.baseY = y;
+        this.y = y;
+        this.w = w;
+        this.h = h;
+        this.patrolMinX = patrolMinX;
+        this.patrolMaxX = patrolMaxX;
+        this.speed = Math.abs(speed);
+        this.direction = direction >= 0 ? 1 : -1;
+        this.hover = Boolean(hover);
+        this.chronosFreeze = chronosFreeze;
+        this.kind = kind;
+        this.frozen = false;
+        this.animPhase = Math.random() * Math.PI * 2;
+    }
+
+    update(dt, chronosActive = false) {
+        if (this.chronosFreeze && chronosActive) {
+            this.frozen = true;
+            return;
+        }
+        this.frozen = false;
+        this.animPhase += dt * (this.hover ? 5.5 : 8.5);
+        this.x += this.speed * this.direction * dt;
+
+        const maxLeft = Math.max(this.patrolMinX, this.patrolMaxX - this.w);
+        if (this.x <= this.patrolMinX) {
+            this.x = this.patrolMinX;
+            this.direction = 1;
+        } else if (this.x >= maxLeft) {
+            this.x = maxLeft;
+            this.direction = -1;
+        }
+
+        if (this.hover) {
+            this.y = this.baseY + Math.sin(this.animPhase * 0.85) * 6;
+        }
+    }
+
+    checkHit(player) {
+        return CollisionSystem.intersectsInset(player, this, 4, 4);
+    }
+}
+
 window.GameEntities = {
     Player,
     ChronosBridge,
@@ -411,6 +477,7 @@ window.GameEntities = {
     StoneBlock,
     TimeShard,
     Hazard,
+    SandSentinel,
     GearLockPedestal,
     Checkpoint,
     ExitPortal,

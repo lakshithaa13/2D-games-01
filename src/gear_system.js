@@ -78,8 +78,10 @@ class RotatingGear {
         let triggered = false;
         this.wasFrozen = this.frozen;
 
-        // Proximity E-key interaction directly on interactive gears
-        if (this.interactive && player) {
+        const unpowered = Boolean(this.requiresChannel && (!channels || !channels.has(this.requiresChannel)));
+
+        // Proximity E-key interaction directly on powered interactive gears
+        if (this.interactive && player && !unpowered) {
             const pcx = player.x + player.w * 0.5;
             const pcy = player.y + player.h * 0.5;
             const dist = Math.hypot(pcx - this.x, pcy - this.y);
@@ -108,7 +110,6 @@ class RotatingGear {
             this.freezeRatio = 0;
         }
 
-        const unpowered = Boolean(this.requiresChannel && !channels.has(this.requiresChannel));
         const externallyFrozen = Boolean(
             (this.chronosFreeze && chronosActive) ||
             (this.freezeChannel && channels.has(this.freezeChannel))

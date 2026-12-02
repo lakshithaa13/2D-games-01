@@ -333,44 +333,58 @@ class Game {
     _updatePlayingLevel(dt) {
         const lvl = this.level;
         const bounds = { width: this.width, height: this.height };
+        lvl.elapsedTime = (lvl.elapsedTime || 0) + dt;
+        const awardOnce = (key, points, x, y, label = null) => {
+            if (!lvl.awardedEvents) lvl.awardedEvents = new Set();
+            if (lvl.awardedEvents.has(key)) return;
+            lvl.awardedEvents.add(key);
+            this.levelManager.addScore(lvl, points, x, y, label);
+        };
 
         // 1. Update switches and rebuild active channels
         this.channels.clear();
-        for (const plate of lvl.pressurePlates) {
+        lvl.pressurePlates.forEach((plate, idx) => {
+            const wasActive = plate.active;
             plate.update(dt, lvl.player, lvl.stoneBlocks, this.chronos.active, this.audio);
             if (plate.active) {
                 this.channels.add(plate.channel);
+                if (!wasActive) {
+                    awardOnce(`plate_${idx}`, 75, plate.x + plate.w * 0.5, plate.y - 12);
+                }
             }
-        }
-        for (const lever of lvl.levers) {
+        });
+        lvl.levers.forEach((lever, idx) => {
             const pulled = lever.update(dt, lvl.player, this.input, this.audio, this.channels);
             if (pulled) {
                 lvl.player.animController.triggerInteract();
+                awardOnce(`lever_${idx}`, 75, lever.x + lever.w * 0.5, lever.y - 14);
             }
             if (lever.active) {
                 this.channels.add(lever.channel);
             }
-        }
-        for (const lock of lvl.gearLocks || []) {
+        });
+        (lvl.gearLocks || []).forEach((lock, idx) => {
             const triggered = lock.update(dt, lvl.player, this.input, this.audio, this.particles);
             if (triggered) {
                 lvl.player.animController.triggerInteract();
+                awardOnce(`gearlock_${idx}`, 75, lock.x + lock.w * 0.5, lock.y - 16);
             }
             if (lock.active) {
                 this.channels.add(lock.channel);
             }
-        }
+        });
 
         // 2. Update rotating gears (including direct E-key interaction) & channel propagation
-        for (const gear of lvl.gears) {
+        lvl.gears.forEach((gear, idx) => {
             const interacted = gear.update(dt, this.chronos.active, this.channels, lvl.player, this.input, this.audio, this.particles);
             if (interacted) {
                 lvl.player.animController.triggerInteract();
+                awardOnce(`gear_${idx}`, 75, gear.x, gear.y - gear.radius - 10);
             }
             if (gear.freezeTimer > 0 && gear.freezeChannel) {
                 this.channels.add(gear.freezeChannel);
             }
-        }
+        });
 
         // 3. Update mechanisms (gates, bridges, moving & unstable platforms)
         for (const gate of lvl.sandGates) {
@@ -384,6 +398,9 @@ class Game {
         }
         for (const up of lvl.unstablePlatforms || []) {
             up.update(dt, lvl.player, this.chronos.active, this.particles);
+        }
+        for (const enemy of lvl.enemies || []) {
+            enemy.update(dt, this.chronos.active);
         }
 
         // 3b. Update Dynamic Desert Wind System
@@ -407,20 +424,23 @@ class Game {
         // 4b. Update pushable stone blocks
         lvl.player.pushing = false;
         for (const block of lvl.stoneBlocks) {
-            block.update(dt, lvl.player, solids, bounds);
+            block.update(dt, lvl.player, solids, bounds, this.input);
         }
 
         // 5. Update player physics (with dynamic wind push) & check abyss fall
         const fellOut = lvl.player.update(dt, this.input, solids, bounds, this.audio, this.particles, windForce);
         if (fellOut) {
+            lvl.deaths = (lvl.deaths || 0) + 1;
             lvl.player.animController.triggerDamage(true);
             this.audio.playHazard();
             this.state = GAME_STATES.GAME_OVER;
             return;
         }
 
-        // 6. Check hazards
-        if (window.CollisionSystem.detectHazard(lvl.player, lvl.hazards)) {
+        // 6. Check hazards & patrolling enemies
+        const hitEnemy = (lvl.enemies || []).some((e) => e.checkHit(lvl.player));
+        if (hitEnemy || window.CollisionSystem.detectHazard(lvl.player, lvl.hazards)) {
+            lvl.deaths = (lvl.deaths || 0) + 1;
             lvl.player.animController.triggerDamage(true);
             this.audio.playHazard();
             this.state = GAME_STATES.GAME_OVER;
@@ -430,22 +450,38 @@ class Game {
         // 7. Update Checkpoints & Time Shards
         for (const cp of lvl.checkpoints || []) {
             if (cp.update(dt, lvl.player, this.audio, this.particles)) {
+                awardOnce(`cp_${cp.id}`, 100, cp.x + cp.w * 0.5, cp.y - 10);
                 this.levelManager.activateCheckpoint(cp, lvl);
             }
         }
 
         let collectedCount = 0;
         for (const shard of lvl.shards) {
-            shard.update(dt, lvl.player, this.audio, this.particles);
+            const picked = shard.update(dt, lvl.player, this.audio, this.particles);
+            if (picked) {
+                this.levelManager.addScore(lvl, 150, shard.x + shard.w * 0.5, shard.y - 6);
+            }
             if (shard.collected) collectedCount++;
         }
 
-        // 8. Update Obelisk, Exit Archway & evaluate level completion condition
+        // 8. Update Obelisk(s), Exit Archway & evaluate level completion condition
         const allCollected = collectedCount >= lvl.completionCondition.requiredShards;
-        if (lvl.obelisk.update(dt, allCollected, this.audio, lvl.player, this.input, this.particles)) {
-            lvl.player.animController.triggerInteract();
-        }
-        lvl.exitPortal.update(dt, lvl.obelisk.awakened);
+        const obelisks = lvl.obelisks && lvl.obelisks.length ? lvl.obelisks : [lvl.obelisk];
+        obelisks.forEach((obelisk, idx) => {
+            const wasDiscovered = obelisk.discovered;
+            const wasAwakened = obelisk.awakened;
+            if (obelisk.update(dt, allCollected, this.audio, lvl.player, this.input, this.particles, collectedCount)) {
+                lvl.player.animController.triggerInteract();
+            }
+            if (!wasDiscovered && obelisk.discovered) {
+                awardOnce(`ob_disc_${idx}`, 150, obelisk.x + obelisk.w * 0.5, obelisk.y - 14, "+150 FOUND");
+            }
+            if (!wasAwakened && obelisk.awakened) {
+                awardOnce(`ob_awak_${idx}`, 250, obelisk.x + obelisk.w * 0.5, obelisk.y - 18, "+250 AWAKENED");
+            }
+        });
+        const allAwakened = obelisks.every((o) => o.awakened);
+        lvl.exitPortal.update(dt, allAwakened);
 
         const completion = this.levelManager.evaluateCompletion(lvl, collectedCount);
         if (completion.exited) {
@@ -455,12 +491,20 @@ class Game {
                 lvl.player.y + 8,
                 22
             );
-            const { hasNext } = this.levelManager.completeCurrentLevel();
+            const { hasNext } = this.levelManager.completeCurrentLevel(lvl);
             this._syncUI();
             this.state = hasNext ? GAME_STATES.LEVEL_COMPLETE : GAME_STATES.VICTORY;
         }
 
-        // 9. Update atmospheric & burst particles
+        // 9. Update floating score popups & atmospheric particles
+        for (let i = (lvl.floatingScores || []).length - 1; i >= 0; i--) {
+            const fs = lvl.floatingScores[i];
+            fs.life -= dt;
+            fs.y -= 26 * dt;
+            if (fs.life <= 0) {
+                lvl.floatingScores.splice(i, 1);
+            }
+        }
         this.particles.update(dt, this.chronos.active);
     }
 
@@ -474,7 +518,9 @@ class Game {
             dt,
             {
                 hasCheckpoint: this.levelManager.hasActiveCheckpoint(),
-                transitionAlpha: this.levelManager.getTransitionAlpha()
+                transitionAlpha: this.levelManager.getTransitionAlpha(),
+                scoreStats: this.levelManager.lastCompletionStats,
+                totalScore: this.levelManager.getTotalScore()
             }
         );
     }

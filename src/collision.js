@@ -68,6 +68,14 @@ class CollisionSystem {
             } else if (entity.vx < 0) {
                 entity.x = solid.x + solid.w;
                 entity.vx = 0;
+            } else {
+                const eCx = entity.x + entity.w * 0.5;
+                const sCx = solid.x + solid.w * 0.5;
+                if (eCx < sCx) {
+                    entity.x = solid.x - entity.w;
+                } else {
+                    entity.x = solid.x + solid.w;
+                }
             }
         }
     }
@@ -81,7 +89,8 @@ class CollisionSystem {
             if (!CollisionSystem.intersects(entity, solid)) continue;
 
             if (solid.oneWay) {
-                if (entity.vy >= 0 && prevBottom <= solid.y + 8) {
+                const carryTol = Math.max(0, solid.dy || 0);
+                if (entity.vy >= 0 && prevBottom <= solid.y + 8 + carryTol) {
                     entity.y = solid.y - entity.h;
                     entity.vy = 0;
                     entity.onGround = true;
@@ -96,6 +105,24 @@ class CollisionSystem {
                 entity.onGround = true;
                 entity.groundPlatform = solid;
             } else if (entity.vy < 0) {
+                // Subtle corner-correction nudge when head clips a solid edge by <= 5px
+                const leftOverlap = (entity.x + entity.w) - solid.x;
+                const rightOverlap = (solid.x + solid.w) - entity.x;
+                if (leftOverlap > 0 && leftOverlap <= 5 && entity.x < solid.x) {
+                    const testBox = { x: solid.x - entity.w, y: entity.y, w: entity.w, h: entity.h };
+                    const blocked = solids.some((other) => other !== solid && other.solid && !other.oneWay && CollisionSystem.intersects(testBox, other));
+                    if (!blocked) {
+                        entity.x = solid.x - entity.w;
+                        continue;
+                    }
+                } else if (rightOverlap > 0 && rightOverlap <= 5 && entity.x + entity.w > solid.x + solid.w) {
+                    const testBox = { x: solid.x + solid.w, y: entity.y, w: entity.w, h: entity.h };
+                    const blocked = solids.some((other) => other !== solid && other.solid && !other.oneWay && CollisionSystem.intersects(testBox, other));
+                    if (!blocked) {
+                        entity.x = solid.x + solid.w;
+                        continue;
+                    }
+                }
                 entity.y = solid.y + solid.h;
                 entity.vy = 0;
             }

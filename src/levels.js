@@ -24,11 +24,13 @@ class LevelManager {
         this.currentIndex = 0;
         this.unlockedCount = 1;
         this.completedIndices = new Set();
+        this.bestScores = new Array(LevelManager.TOTAL_LEVELS).fill(0);
+        this.lastCompletionStats = null;
         this.activeCheckpoint = null;
 
         this.transition = {
             active: false,
-            phase: "idle", // idle | out | in
+            phase: "idle",
             progress: 0,
             duration: 0.35,
             targetIndex: 0,
@@ -42,8 +44,29 @@ class LevelManager {
         this.currentIndex = 0;
         this.unlockedCount = 1;
         this.completedIndices.clear();
+        this.bestScores = new Array(LevelManager.TOTAL_LEVELS).fill(0);
+        this.lastCompletionStats = null;
         this.activeCheckpoint = null;
         this._restoreProgress();
+    }
+
+    getTotalScore() {
+        return this.bestScores.reduce((sum, val) => sum + (val || 0), 0);
+    }
+
+    addScore(level, points, x = null, y = null, label = null) {
+        if (!level || !points) return 0;
+        level.score = (level.score || 0) + points;
+        if (x !== null && y !== null && Array.isArray(level.floatingScores)) {
+            level.floatingScores.push({
+                x,
+                y,
+                text: label || `+${points}`,
+                life: 0.95,
+                maxLife: 0.95
+            });
+        }
+        return level.score;
     }
 
     get count() {
@@ -84,16 +107,23 @@ class LevelManager {
 
     activateCheckpoint(checkpoint, level) {
         if (!checkpoint) return;
+        const obelisks = level.obelisks && level.obelisks.length ? level.obelisks : [level.obelisk];
         this.activeCheckpoint = {
             levelIndex: level.index,
             id: checkpoint.id,
             x: checkpoint.x,
             y: checkpoint.y - 2,
+            score: level.score || 0,
+            elapsedTime: level.elapsedTime || 0,
+            deaths: level.deaths || 0,
             collectedShardIndices: level.shards
                 .map((s, idx) => (s.collected ? idx : -1))
                 .filter((idx) => idx >= 0),
             activatedLevers: level.levers.map((l) => Boolean(l.active)),
-            latchedPlates: level.pressurePlates.map((p) => Boolean(p.latch && p.active))
+            latchedPlates: level.pressurePlates.map((p) => Boolean(p.latch && p.active)),
+            awakenedObeliskIndices: obelisks
+                .map((o, idx) => (o.awakened ? idx : -1))
+                .filter((idx) => idx >= 0)
         };
     }
 
@@ -148,19 +178,29 @@ class LevelManager {
             stoneBlocks: (bp.stoneBlocks || []).map((b) => new E.StoneBlock(b)),
             shards: bp.shards.map((s) => new E.TimeShard(s)),
             hazards: (bp.hazards || []).map((h) => new E.Hazard(h)),
+            enemies: (bp.enemies || []).map((e) => (E.SandSentinel ? new E.SandSentinel(e) : null)).filter(Boolean),
             gears: (bp.gears || []).map((g) => new window.RotatingGear(g)),
             checkpoints: (bp.checkpoints || []).map((cp) => new E.Checkpoint(cp)),
             wind: window.DynamicWindSystem ? new window.DynamicWindSystem(bp.wind || {}) : null,
             tutorials: bp.tutorials || null,
             pillars: bp.pillars || [],
             environment: bp.environment || {},
-            obelisk: new E.Obelisk(bp.obelisk),
-            exitPortal: new E.ExitPortal(bp.exit)
+            obelisks: (Array.isArray(bp.obelisks) && bp.obelisks.length > 0 ? bp.obelisks : [bp.obelisk]).map((o) => new E.Obelisk(o)),
+            exitPortal: new E.ExitPortal(bp.exit),
+            score: 0,
+            elapsedTime: 0,
+            deaths: 0,
+            floatingScores: [],
+            awardedEvents: new Set()
         };
+        level.obelisk = level.obelisks[0];
 
         // Restore checkpoint progress if respawning at a checkpoint
         if (this.hasActiveCheckpoint()) {
             const cp = this.activeCheckpoint;
+            level.score = cp.score || 0;
+            level.elapsedTime = cp.elapsedTime || 0;
+            level.deaths = (cp.deaths || 0) + 1;
             for (const shardIdx of cp.collectedShardIndices) {
                 if (level.shards[shardIdx]) {
                     level.shards[shardIdx].collected = true;
@@ -172,6 +212,15 @@ class LevelManager {
             cp.latchedPlates.forEach((isLatched, idx) => {
                 if (level.pressurePlates[idx] && isLatched) level.pressurePlates[idx].active = true;
             });
+            for (const obIdx of cp.awakenedObeliskIndices || []) {
+                const ob = level.obelisks[obIdx];
+                if (ob) {
+                    ob.awakened = true;
+                    ob.discovered = true;
+                    ob.revealAnim = 1;
+                    ob.charge = 1;
+                }
+            }
             for (const c of level.checkpoints) {
                 if (c.id === cp.id) c.activated = true;
             }
@@ -189,13 +238,38 @@ class LevelManager {
 
     evaluateCompletion(level, collectedCount) {
         const allShardsCollected = collectedCount >= level.completionCondition.requiredShards;
-        const obeliskAwakened = level.obelisk.awakened;
+        const obelisks = level.obelisks && level.obelisks.length ? level.obelisks : [level.obelisk];
+        const obeliskAwakened = obelisks.every((o) => o.awakened);
         const exited = level.exitPortal.checkEntered(level.player);
         return { allShardsCollected, obeliskAwakened, exited };
     }
 
-    completeCurrentLevel() {
+    completeCurrentLevel(level = null) {
         this.completedIndices.add(this.currentIndex);
+        let levelScore = 0;
+        let timeBonus = 0;
+        let cleanBonus = 0;
+        if (level) {
+            const clearBase = 500;
+            timeBonus = Math.max(0, Math.round((120 - (level.elapsedTime || 0)) * 4));
+            cleanBonus = (level.deaths || 0) === 0 ? 200 : 0;
+            level.score = (level.score || 0) + clearBase + timeBonus + cleanBonus;
+            levelScore = level.score;
+        } else {
+            levelScore = 500;
+        }
+        const prevBest = this.bestScores[this.currentIndex] || 0;
+        const bestScore = Math.max(prevBest, levelScore);
+        this.bestScores[this.currentIndex] = bestScore;
+        this.lastCompletionStats = {
+            levelIndex: this.currentIndex,
+            levelScore,
+            bestScore,
+            timeBonus,
+            cleanBonus,
+            totalScore: this.getTotalScore()
+        };
+
         this.clearCheckpoint();
         const nextIndex = this.currentIndex + 1;
         const hasNext = nextIndex < this.count;
@@ -203,7 +277,7 @@ class LevelManager {
             this.unlockLevel(nextIndex);
         }
         this._saveProgress();
-        return { hasNext, nextIndex };
+        return { hasNext, nextIndex, stats: this.lastCompletionStats };
     }
 
     beginTransition(targetIndex, onSwap, onComplete = null) {
@@ -252,7 +326,8 @@ class LevelManager {
                 LevelManager.STORAGE_KEY,
                 JSON.stringify({
                     unlockedCount: this.unlockedCount,
-                    completed: Array.from(this.completedIndices)
+                    completed: Array.from(this.completedIndices),
+                    bestScores: this.bestScores
                 })
             );
         } catch (_) {
@@ -272,6 +347,14 @@ class LevelManager {
                 for (const idx of parsed.completed) {
                     if (Number.isInteger(idx) && idx >= 0 && idx < this.count) {
                         this.completedIndices.add(idx);
+                    }
+                }
+            }
+            if (Array.isArray(parsed.bestScores)) {
+                for (let i = 0; i < this.count; i++) {
+                    const val = parsed.bestScores[i];
+                    if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
+                        this.bestScores[i] = Math.round(val);
                     }
                 }
             }
@@ -562,7 +645,7 @@ class LevelManager {
                     { when: "checkpoint", text: "Checkpoint touched! Jump onto Gear I or press E to lock the spinning bridge ahead." },
                     { when: "gear1", text: "Time E near Gear I to freeze the moving sandstone bridge across the chasm." },
                     { when: "cross1", text: "Cross the locked gear bridge, grab Shard 2, then descend into the sunken ruins!" },
-                    { when: "hidden", text: "Seek the veiled Hidden Obelisk in the sunken shrine and collect all 3 Shards." },
+                    { when: "hidden", text: "Evade or freeze (Shift/F) the Sand Sentinels, gather Shard 3, and unveil the Hidden Obelisk!" },
                     { when: "awaken", text: "Hidden Obelisk uncovered! Stand close and press E to awaken it and unseal the Exit." },
                     { when: "gear2", text: "Climb back up over the 2s slab and freeze Gear II with E to ride up to the Exit!" },
                     { when: "exit", text: "Obelisk awakened! Cross onto the high temple terrace and step into the Exit Archway." }
@@ -606,6 +689,10 @@ class LevelManager {
                 hazards: [
                     { x: 120, y: 516, w: 338, h: 24, kind: "sandpit" },
                     { x: 558, y: 516, w: 202, h: 24, kind: "sandpit" }
+                ],
+                enemies: [
+                    { x: 850, y: 470, patrolMinX: 764, patrolMaxX: 874, speed: 46, direction: -1, kind: "scarab" },
+                    { x: 616, y: 246, patrolMinX: 558, patrolMaxX: 696, speed: 62, direction: 1, hover: true, kind: "wisp" }
                 ],
                 gears: [
                     { x: 572, y: 376, radius: 38, direction: "ccw", speed: 1.7, chronosFreeze: true, interactive: true, freezeDuration: 4.8, freezeChannel: "gear3A", solidDeck: true, interactRadius: 96 },
@@ -682,7 +769,17 @@ class LevelManager {
                 roman: "IV",
                 name: "The Eroding Winds",
                 difficulty: "Hard",
-                hint: "Weight the upper sundial plate with the stone cube, pull the vault lever (E), and brave the Chronos bridge.",
+                hint: "Weight the west sundial plate (Cube), awaken Obelisk I & II (E), brave 2s slabs, and freeze gears in shifting wind.",
+                tutorials: [
+                    { when: "windClimb", text: "Leaning into shifting winds: climb West Sundial Terrace and slide the stone cube onto the plate!" },
+                    { when: "obelisk1", text: "Climb to West Terrace and press E at Obelisk I, then cross the 2.0s unstable tiles above spikes!" },
+                    { when: "unstableSpikes", text: "Time your jumps across the 2.0s crumbling slabs & changing wind toward the open Sand Gate!" },
+                    { when: "checkpointLever", text: "Checkpoint lit before the Summit Gauntlet! Pull Lever I (E), then time Gear A (E) to board Lift A." },
+                    { when: "gearLift", text: "Ride Lift A up against the wind, cross Central Narrow & 2.0s sky slabs to Shard 3!" },
+                    { when: "skyGears", text: "Time E on Gear B to lock the horizontal Sky Bridge in wind, then leap across the final 2.0s slab!" },
+                    { when: "obelisk2", text: "All Shards gathered! Press E at Obelisk II to awaken both Obelisks and unlock the Exit." },
+                    { when: "exit", text: "Both Obelisks awakened! Step into the Exit Archway to unlock Level 5." }
+                ],
                 wind: {
                     enabled: true,
                     baseMaxForce: 225,
@@ -699,8 +796,11 @@ class LevelManager {
                 movement: { preset: "vault" },
                 palette: { skyTop: "#2b1c26", skyMid: "#6f4134", skyLow: "#d9a05d", beamColor: "rgba(255, 214, 146, 0.13)" },
                 spawn: { x: 46, y: 444 },
-                obelisk: { x: 792, y: 111 },
-                exit: { x: 884, y: 141 },
+                obelisks: [
+                    { x: 46, y: 110, requireInteract: true, requiredShards: 1, label: "I" },
+                    { x: 804, y: 111, requireInteract: true, requiredShards: 3, label: "II" }
+                ],
+                exit: { x: 892, y: 141 },
                 checkpoints: [
                     { id: "l4_cp1", x: 716, y: 448 }
                 ],
@@ -709,13 +809,17 @@ class LevelManager {
                     { x: 276, y: 420, w: 78, h: 18, oneWay: true, kind: "narrow" },
                     { x: 20, y: 340, w: 236, h: 20, kind: "permanent" },
                     { x: 244, y: 322, w: 12, h: 18, kind: "permanent" }, // Stone bumper preventing block fall
-                    { x: 155, y: 268, w: 110, h: 18, oneWay: true, kind: "elevated" },
-                    { x: 305, y: 206, w: 120, h: 18, kind: "elevated" },
-                    { x: 678, y: 215, w: 270, h: 22, kind: "permanent" }
+                    { x: 155, y: 268, w: 96, h: 18, oneWay: true, kind: "narrow" },
+                    { x: 24, y: 214, w: 108, h: 18, oneWay: true, kind: "elevated" },
+                    { x: 472, y: 266, w: 54, h: 16, oneWay: true, kind: "narrow" },
+                    { x: 294, y: 206, w: 76, h: 18, oneWay: true, kind: "narrow" },
+                    { x: 726, y: 215, w: 228, h: 22, kind: "permanent" }
                 ],
                 unstablePlatforms: [
-                    { x: 404, y: 438, w: 66, h: 16, oneWay: true },
-                    { x: 486, y: 430, w: 64, h: 16, oneWay: true }
+                    { x: 400, y: 438, w: 62, h: 16, oneWay: true },
+                    { x: 486, y: 426, w: 62, h: 16, oneWay: true },
+                    { x: 386, y: 234, w: 60, h: 16, oneWay: true },
+                    { x: 608, y: 202, w: 62, h: 16, oneWay: true }
                 ],
                 stoneBlocks: [
                     { x: 64, y: 298, size: 34 }
@@ -727,25 +831,31 @@ class LevelManager {
                     { x: 620, y: 382, w: 22, h: 110, channel: "sunGate", chronosLock: true }
                 ],
                 levers: [
-                    { x: 768, y: 456, channel: "liftB" }
+                    { x: 778, y: 456, channel: "liftB", label: "I" }
                 ],
                 movingPlatforms: [
-                    { x: 564, y: 424, w: 94, h: 18, endX: 564, endY: 222, speed: 88, requiresChannel: "liftB", chronosFreeze: true, kind: "gear_controlled" }
+                    { x: 564, y: 424, w: 88, h: 18, endX: 564, endY: 274, speed: 112, requiresChannel: "liftB", chronosFreeze: true, freezeToChannel: "gear4A", freezeInPlace: true, kind: "gear_controlled", oneWay: true },
+                    { x: 418, y: 192, w: 96, h: 18, endX: 526, endY: 192, speed: 148, chronosFreeze: true, freezeToChannel: "gear4B", freezeInPlace: true, kind: "gear_controlled", oneWay: true }
                 ],
                 chronosBridges: [
-                    { x: 438, y: 220, w: 112, h: 16 }
+                    { x: 520, y: 212, w: 76, h: 14 }
                 ],
                 shards: [
-                    { x: 200, y: 226 },
-                    { x: 662, y: 446 },
-                    { x: 354, y: 164 }
+                    { x: 194, y: 226 },
+                    { x: 676, y: 448 },
+                    { x: 322, y: 164 }
                 ],
                 hazards: [
-                    { x: 365, y: 480, w: 175, h: 12, kind: "spikes" }
+                    { x: 365, y: 480, w: 185, h: 12, kind: "spikes" }
+                ],
+                enemies: [
+                    { x: 164, y: 470, patrolMinX: 108, patrolMaxX: 288, speed: 58, direction: 1, kind: "scarab" }
                 ],
                 gears: [
-                    { x: 611, y: 230, radius: 42, direction: "cw", speed: 0.95, requiresChannel: "liftB", chronosFreeze: true },
-                    { x: 631, y: 360, radius: 32, direction: "ccw", speed: 1.35, requiresChannel: "sunGate", chronosFreeze: true }
+                    { x: 654, y: 404, radius: 34, direction: "ccw", speed: 1.85, requiresChannel: "liftB", chronosFreeze: true, interactive: true, interactRadius: 56, freezeChannel: "gear4A", freezeDuration: 5.5 },
+                    { x: 350, y: 158, radius: 30, direction: "cw", speed: 2.1, chronosFreeze: true, interactive: true, interactRadius: 96, freezeChannel: "gear4B", freezeDuration: 5.5 },
+                    { x: 608, y: 268, radius: 40, direction: "cw", speed: 1.15, requiresChannel: "liftB", chronosFreeze: true, freezeChannel: "gear4A" },
+                    { x: 631, y: 360, radius: 28, direction: "ccw", speed: 1.45, requiresChannel: "sunGate", chronosFreeze: true }
                 ],
                 pillars: [
                     { x: 10, y: 140, h: 352 },
@@ -772,8 +882,8 @@ class LevelManager {
                         }
                     ],
                     templeWalls: [
-                        { x: 30, y: 175, w: 235, h: 317, archCount: 2, topColor: "#8a5233", bottomColor: "#462514" },
-                        { x: 665, y: 185, w: 275, h: 307, archCount: 2, topColor: "#854f31", bottomColor: "#432312" }
+                        { x: 26, y: 175, w: 235, h: 317, archCount: 2, topColor: "#8a5233", bottomColor: "#462514" },
+                        { x: 726, y: 185, w: 226, h: 307, archCount: 2, topColor: "#854f31", bottomColor: "#432312" }
                     ],
                     monoliths: [
                         { x: 322, y: 208, w: 66, h: 284, taper: 0.78, runeColor: "rgba(248, 208, 128, 0.48)" },
@@ -785,21 +895,21 @@ class LevelManager {
                     ],
                     brokenStructures: [
                         { x: 365, y: 468, w: 46, h: 22, angle: -0.06 },
-                        { x: 686, y: 192, w: 52, h: 23, angle: 0.04 }
+                        { x: 742, y: 192, w: 50, h: 23, angle: 0.04 }
                     ],
                     mechanicals: [
-                        { kind: "astrolabe", x: 611, y: 230, r: 58 },
-                        { kind: "chain", x: 611, y: 145, h: 240 },
+                        { kind: "astrolabe", x: 608, y: 268, r: 58 },
+                        { kind: "chain", x: 608, y: 145, h: 240 },
                         { kind: "conduit", x: 642, y: 360, w: 24, h: 132 }
                     ],
                     inscriptions: [
                         { kind: "sundial", x: 145, y: 245, r: 44, glow: true },
                         { kind: "sundial", x: 810, y: 260, r: 44, glow: true },
-                        { kind: "frieze", x: 690, y: 202, count: 7, glow: false }
+                        { kind: "frieze", x: 742, y: 202, count: 5, glow: false }
                     ],
                     midPillars: [
                         { x: 270, y: 215, w: 28, h: 277, broken: true },
-                        { x: 676, y: 237, w: 30, h: 255, broken: false }
+                        { x: 726, y: 237, w: 30, h: 255, broken: false }
                     ],
                     sandDrifts: [
                         { x: 0, y: 494, w: 108, h: 18 },

@@ -160,14 +160,19 @@ class IllustratedRenderer {
         this._renderCheckpoints(ctx, level.checkpoints || []);
         this._renderStoneBlocks(ctx, level.stoneBlocks);
         this._renderExitPortal(ctx, level.exitPortal);
-        this._renderObelisk(ctx, level.obelisk);
+        const obelisks = level.obelisks && level.obelisks.length ? level.obelisks : [level.obelisk];
+        for (const ob of obelisks) {
+            this._renderObelisk(ctx, ob);
+        }
         this._renderShards(ctx, level.shards);
+        this._renderEnemies(ctx, level.enemies || []);
         this._renderPlayer(ctx, level.player, chronosState.active);
 
         // Layer 4: Foreground desert rocks, sand drifts & atmospheric desert wind gusts
         this.environmentRenderer.renderForegroundLayer(ctx, level);
 
         particles.render(ctx, chronosState.active);
+        this._renderFloatingScores(ctx, level.floatingScores || []);
         if (level.wind) level.wind.renderFront(ctx);
         this._renderAtmosphericVignette(ctx, chronosState);
         if (state !== "TITLE") {
@@ -190,11 +195,18 @@ class IllustratedRenderer {
                 : ["Press R or Space to Retry Chamber"];
             this._renderModalOverlay(ctx, "Consumed by the Sands", "The chamber's traps claimed the explorer.", retryLines);
         } else if (state === "LEVEL_COMPLETE") {
-            this._renderModalOverlay(ctx, `Level ${level.roman} Complete`, `"${level.name}" (${level.difficulty}) conquered.`, [
-                "Press Space or Enter for Next Level"
-            ]);
+            const stats = options.scoreStats;
+            const lines = stats
+                ? [
+                    `Chamber Score: ${stats.levelScore} pts  (Time +${stats.timeBonus}, Clean +${stats.cleanBonus})`,
+                    `Total Campaign Best: ${stats.totalScore} pts  •  Press Space or Enter for Next Level`
+                ]
+                : ["Press Space or Enter for Next Level"];
+            this._renderModalOverlay(ctx, `Level ${level.roman} Complete`, `"${level.name}" (${level.difficulty}) conquered.`, lines);
         } else if (state === "VICTORY") {
+            const total = options.totalScore || 0;
             this._renderModalOverlay(ctx, "Master of the Sands", "All five levels have been conquered!", [
+                `Total Campaign Score: ${total} pts`,
                 "Press Enter or Space to Play Again"
             ]);
         }
@@ -682,19 +694,22 @@ class IllustratedRenderer {
         }
 
         ctx.textAlign = "center";
+        const labelPrefix = obelisk.label ? `OBELISK ${obelisk.label} ` : "";
         if (obelisk.awakened) {
             ctx.fillStyle = "#98fff8";
             ctx.font = "bold 11px system-ui, sans-serif";
-            ctx.fillText("AWAKENED", cx, obelisk.y - 8);
+            ctx.fillText(obelisk.label ? `OBELISK ${obelisk.label} AWAKENED` : "AWAKENED", cx, obelisk.y - 8);
         } else if (!obelisk.discovered) {
             ctx.fillStyle = "rgba(152, 255, 248, 0.58)";
             ctx.font = "600 10px system-ui, sans-serif";
             ctx.fillText("VEILED ALCOVE", cx, obelisk.y - 4);
         } else if (obelisk.requireInteract && obelisk.nearPlayer) {
-            const promptText = obelisk.canAwaken ? "[E] AWAKEN OBELISK" : "GATHER ALL SHARDS FIRST";
+            const needMsg = obelisk.requiredShards ? `NEED ${obelisk.requiredShards} SHARD${obelisk.requiredShards > 1 ? "S" : ""}` : "GATHER ALL SHARDS FIRST";
+            const promptText = obelisk.canAwaken ? `[E] AWAKEN ${labelPrefix || "OBELISK"}`.trim() : needMsg;
+            const pWidth = Math.max(132, promptText.length * 7.2 + 24);
             ctx.fillStyle = "rgba(18, 12, 8, 0.86)";
             ctx.beginPath();
-            ctx.roundRect(cx - 66, obelisk.y - 28, 132, 20, 6);
+            ctx.roundRect(cx - pWidth * 0.5, obelisk.y - 28, pWidth, 20, 6);
             ctx.fill();
             ctx.strokeStyle = obelisk.canAwaken ? "#5ce8de" : "#e7b86b";
             ctx.stroke();
@@ -704,7 +719,7 @@ class IllustratedRenderer {
         } else {
             ctx.fillStyle = "rgba(247, 223, 181, 0.78)";
             ctx.font = "600 11px system-ui, sans-serif";
-            ctx.fillText(obelisk.hidden ? "HIDDEN OBELISK" : "SEALED", cx, obelisk.y - 6);
+            ctx.fillText(obelisk.hidden ? "HIDDEN OBELISK" : `${labelPrefix}SEALED`, cx, obelisk.y - 6);
         }
         ctx.restore();
     }
@@ -747,6 +762,88 @@ class IllustratedRenderer {
         }
     }
 
+    _renderEnemies(ctx, enemies) {
+        for (const e of enemies) {
+            ctx.save();
+            const cx = e.x + e.w * 0.5;
+            const cy = e.y + e.h * 0.5;
+
+            // Ground shadow when not hovering
+            if (!e.hover) {
+                ctx.fillStyle = "rgba(14, 7, 3, 0.36)";
+                ctx.beginPath();
+                ctx.ellipse(cx, e.y + e.h + 1, e.w * 0.48, 3.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Articulated bronze legs or hovering Chronos wings
+            ctx.strokeStyle = e.frozen ? "#7dfaf2" : "#b97f42";
+            ctx.lineWidth = 2;
+            if (e.hover) {
+                const flap = Math.sin(e.animPhase * 1.4) * 5;
+                ctx.beginPath();
+                ctx.moveTo(cx - 6, cy - 2);
+                ctx.quadraticCurveTo(e.x - 6, cy - 10 + flap, e.x - 4, cy + 4);
+                ctx.moveTo(cx + 6, cy - 2);
+                ctx.quadraticCurveTo(e.x + e.w + 6, cy - 10 - flap, e.x + e.w + 4, cy + 4);
+                ctx.stroke();
+            } else {
+                for (let i = -1; i <= 1; i++) {
+                    const stride = Math.sin(e.animPhase + i * 1.2) * 3;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + i * 6, cy + 4);
+                    ctx.lineTo(cx + i * 7 + stride, e.y + e.h + 1);
+                    ctx.stroke();
+                }
+            }
+
+            // Metallic scarab carapace
+            const shellGrad = ctx.createLinearGradient(e.x, e.y, e.x, e.y + e.h);
+            shellGrad.addColorStop(0, e.frozen ? "#6cb9c4" : "#d9a259");
+            shellGrad.addColorStop(0.55, e.frozen ? "#336778" : "#6f4421");
+            shellGrad.addColorStop(1, "#2a160c");
+            ctx.fillStyle = shellGrad;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, e.w * 0.48, e.h * 0.44, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = e.frozen ? "#9efff9" : "#f5cf87";
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Glowing directional eye core
+            const eyeX = cx + e.direction * 7;
+            ctx.fillStyle = e.frozen ? "#8cfff7" : "#ff6f3d";
+            ctx.beginPath();
+            ctx.arc(eyeX, cy - 1, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (e.frozen) {
+                ctx.strokeStyle = "rgba(125, 252, 244, 0.72)";
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                ctx.arc(cx, cy, e.w * 0.68, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            ctx.restore();
+        }
+    }
+
+    _renderFloatingScores(ctx, popups) {
+        for (const p of popups) {
+            ctx.save();
+            const alpha = Math.max(0, Math.min(1, p.life / Math.max(0.01, p.maxLife)));
+            ctx.globalAlpha = alpha;
+            ctx.textAlign = "center";
+            ctx.font = "bold 12px system-ui, sans-serif";
+            ctx.fillStyle = "rgba(18, 10, 6, 0.85)";
+            ctx.fillText(p.text, p.x + 1, p.y + 1);
+            ctx.fillStyle = "#9efffa";
+            ctx.fillText(p.text, p.x, p.y);
+            ctx.restore();
+        }
+    }
+
     _renderPlayer(ctx, player, chronosActive) {
         this.characterRenderer.render(ctx, player, chronosActive);
     }
@@ -779,7 +876,7 @@ class IllustratedRenderer {
         // Top-left Chamber Title Banner
         ctx.fillStyle = "rgba(20, 12, 7, 0.74)";
         ctx.beginPath();
-        ctx.roundRect(16, 14, 332, 48, 10);
+        ctx.roundRect(16, 14, 360, 48, 10);
         ctx.fill();
         ctx.strokeStyle = "rgba(231, 184, 107, 0.35)";
         ctx.lineWidth = 1.2;
@@ -792,8 +889,16 @@ class IllustratedRenderer {
         ctx.fillStyle = "#cfb48d";
         ctx.font = "11px system-ui, sans-serif";
         const collected = level.shards.filter((s) => s.collected).length;
-        const statusText = level.obelisk.awakened ? "Obelisk Awakened — Enter Exit" : `Shards: ${collected} / ${level.shards.length}`;
-        ctx.fillText(`${level.difficulty}  •  ${statusText}`, 28, 52);
+        const obelisks = level.obelisks && level.obelisks.length ? level.obelisks : [level.obelisk];
+        const awakenedCount = obelisks.filter((o) => o.awakened).length;
+        const allAwakened = awakenedCount >= obelisks.length;
+        const scoreVal = level.score || 0;
+        const statusText = allAwakened
+            ? (obelisks.length > 1 ? `Obelisks ${awakenedCount}/${obelisks.length} — Exit` : "Obelisk Awakened — Exit")
+            : obelisks.length > 1
+                ? `Shards: ${collected}/${level.shards.length} • Obelisks: ${awakenedCount}/${obelisks.length}`
+                : `Shards: ${collected}/${level.shards.length}`;
+        ctx.fillText(`${level.difficulty} • ${statusText} • Score: ${scoreVal}`, 28, 52);
 
         // Top-right Chronos Pulse Gauge
         ctx.fillStyle = "rgba(20, 12, 7, 0.72)";
@@ -981,6 +1086,35 @@ class IllustratedRenderer {
                 key = gear1Frozen ? "cross1" : "gear1";
             } else if (px >= 430) {
                 key = "checkpoint";
+            }
+            const entry = level.tutorials.find((t) => t.when === key);
+            return entry ? entry.text : level.hint;
+        }
+
+        if (level.index === 3) {
+            const py = level.player.y;
+            const obelisks = level.obelisks || [level.obelisk];
+            const ob1Done = obelisks[0] && obelisks[0].awakened;
+            const ob2Done = obelisks[1] && obelisks[1].awakened;
+            const sunOpen = level.pressurePlates[0] && level.pressurePlates[0].active;
+            const liftActive = level.levers[0] && level.levers[0].active;
+            const allShards = level.shards.every((s) => s.collected);
+
+            let key = "windClimb";
+            if (ob1Done && ob2Done) {
+                key = "exit";
+            } else if (ob1Done && py < 245 && allShards && px >= 700) {
+                key = "obelisk2";
+            } else if (ob1Done && py < 245 && px < 580) {
+                key = "skyGears";
+            } else if (ob1Done && px >= 640 && py > 350) {
+                key = liftActive ? "gearLift" : "checkpointLever";
+            } else if (!ob1Done && sunOpen && level.shards[0] && level.shards[0].collected) {
+                key = "obelisk1";
+            } else if (px < 360 && py > 360 && !ob1Done) {
+                key = "windClimb";
+            } else if (ob1Done) {
+                key = "unstableSpikes";
             }
             const entry = level.tutorials.find((t) => t.when === key);
             return entry ? entry.text : level.hint;
