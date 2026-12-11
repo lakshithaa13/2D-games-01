@@ -14,68 +14,68 @@ const MOVEMENT_PRESETS = Object.freeze({
     standard: {
         name: "Standard",
         maxSpeed: 248,
-        groundAcceleration: 1580,
-        airAcceleration: 1120,
-        groundFriction: 2100,
-        airFriction: 460,
+        groundAcceleration: 1920,
+        airAcceleration: 1380,
+        groundFriction: 2550,
+        airFriction: 620,
         gravity: 1460,
         fallGravityMultiplier: 1.12,
         lowJumpGravityMultiplier: 1.45,
         maxFallSpeed: 780,
         jumpVelocity: -565,
-        coyoteTime: 0.12,
-        jumpBufferTime: 0.12,
+        coyoteTime: 0.13,
+        jumpBufferTime: 0.13,
         walkThreshold: 16,
         runThresholdRatio: 0.66
     },
     agile: {
         name: "Agile",
         maxSpeed: 262,
-        groundAcceleration: 1740,
-        airAcceleration: 1320,
-        groundFriction: 2250,
-        airFriction: 420,
+        groundAcceleration: 2100,
+        airAcceleration: 1560,
+        groundFriction: 2700,
+        airFriction: 580,
         gravity: 1440,
         fallGravityMultiplier: 1.1,
         lowJumpGravityMultiplier: 1.42,
         maxFallSpeed: 760,
         jumpVelocity: -568,
-        coyoteTime: 0.12,
-        jumpBufferTime: 0.13,
+        coyoteTime: 0.13,
+        jumpBufferTime: 0.14,
         walkThreshold: 16,
         runThresholdRatio: 0.65
     },
     vault: {
         name: "Vault",
         maxSpeed: 244,
-        groundAcceleration: 1520,
-        airAcceleration: 1080,
-        groundFriction: 2350,
-        airFriction: 520,
+        groundAcceleration: 1880,
+        airAcceleration: 1350,
+        groundFriction: 2750,
+        airFriction: 660,
         gravity: 1490,
         fallGravityMultiplier: 1.15,
         lowJumpGravityMultiplier: 1.48,
         maxFallSpeed: 800,
         jumpVelocity: -572,
-        coyoteTime: 0.11,
-        jumpBufferTime: 0.12,
+        coyoteTime: 0.12,
+        jumpBufferTime: 0.13,
         walkThreshold: 16,
         runThresholdRatio: 0.68
     },
     master: {
         name: "Master",
         maxSpeed: 256,
-        groundAcceleration: 1680,
-        airAcceleration: 1180,
-        groundFriction: 2400,
-        airFriction: 540,
+        groundAcceleration: 2050,
+        airAcceleration: 1460,
+        groundFriction: 2800,
+        airFriction: 680,
         gravity: 1520,
         fallGravityMultiplier: 1.18,
         lowJumpGravityMultiplier: 1.52,
         maxFallSpeed: 820,
         jumpVelocity: -576,
-        coyoteTime: 0.095,
-        jumpBufferTime: 0.11,
+        coyoteTime: 0.12,
+        jumpBufferTime: 0.13,
         walkThreshold: 16,
         runThresholdRatio: 0.66
     }
@@ -119,14 +119,25 @@ class PlayerController {
         window.CollisionSystem.applyMovingPlatformCarry(p);
 
         // 1. Horizontal input, acceleration, air control, friction & desert wind force
+        const prevVx = p.vx;
         this._applyHorizontalMovement(dt, input, windForce);
 
         // 2. Coyote time, jump buffering & jump physics (with mild gust turbulence)
         this._applyJumpAndGravity(dt, input, audio, particles, windForce);
 
-        // 3. Axis-separated collision resolution & ground detection
-        p.x += p.vx * dt;
+        // 3. Axis-separated collision resolution & horizontal boundary clamping
+        p.x += ((prevVx + p.vx) * 0.5) * dt;
         window.CollisionSystem.resolveHorizontal(p, solids);
+        if (bounds && typeof bounds.width === "number") {
+            const maxX = Math.max(0, bounds.width - p.w);
+            if (p.x < 0) {
+                p.x = 0;
+                if (p.vx < 0) p.vx = 0;
+            } else if (p.x > maxX) {
+                p.x = maxX;
+                if (p.vx > 0) p.vx = 0;
+            }
+        }
 
         const prevBottom = p.y + p.h;
         const preLandingVy = p.vy;
@@ -169,11 +180,6 @@ class PlayerController {
 
         if (dir !== 0) {
             p.facing = dir;
-            // Apply extra responsiveness when reversing direction
-            const reversing = p.vx !== 0 && Math.sign(p.vx) !== dir;
-            const effectiveAccel = reversing ? accel * 1.45 : accel;
-            p.vx += (dir * effectiveAccel + windAccel) * dt;
-
             // Balanced tailwind boost vs gentle headwind cap so all gaps stay achievable
             const sameDir = windForce !== 0 && Math.sign(windForce) === dir;
             const oppDir = windForce !== 0 && Math.sign(windForce) !== dir;
@@ -183,9 +189,23 @@ class PlayerController {
                     ? -Math.min(36, Math.abs(windForce) * 0.14)
                     : 0;
             const effectiveMax = Math.max(175, cfg.maxSpeed + speedDelta);
+            const targetVx = dir * effectiveMax;
 
-            if (Math.abs(p.vx) > effectiveMax) {
-                p.vx = dir * effectiveMax;
+            // Extra traction when braking/reversing direction; smooth exponential settle near top speed
+            const reversing = p.vx !== 0 && Math.sign(p.vx) !== dir;
+            const turnMultiplier = reversing ? (p.onGround ? 1.85 : 1.55) : 1.0;
+            const effectiveAccel = accel * turnMultiplier;
+            const nextVx = p.vx + (dir * effectiveAccel + windAccel) * dt;
+
+            if (!reversing && Math.abs(nextVx) > effectiveMax * 0.82 && Math.sign(nextVx) === dir) {
+                const blend = 1 - Math.exp(-(p.onGround ? 18 : 13) * dt);
+                p.vx += (targetVx - p.vx) * blend;
+            } else {
+                p.vx = nextVx;
+            }
+
+            if (Math.abs(p.vx) > effectiveMax && Math.sign(p.vx) === dir) {
+                p.vx = targetVx;
             }
         } else if (p.onGround && Math.abs(windForce) > 175) {
             // Strong desert gusts overcome boot traction and slide a stationary explorer
@@ -194,10 +214,12 @@ class PlayerController {
             p.vx += (targetDrift - p.vx) * Math.min(1, dt * 4.5);
         } else {
             const drop = friction * dt;
-            if (Math.abs(p.vx) <= drop) {
+            const damp = Math.exp(-(p.onGround ? 12 : 3.2) * dt);
+            const linearStop = Math.abs(p.vx) <= drop ? 0 : p.vx - Math.sign(p.vx) * drop;
+            const smoothStop = p.vx * damp;
+            p.vx = Math.abs(linearStop) < Math.abs(smoothStop) ? linearStop : smoothStop;
+            if (Math.abs(p.vx) < 6) {
                 p.vx = 0;
-            } else {
-                p.vx -= Math.sign(p.vx) * drop;
             }
 
             // Airborne gusts accelerate the explorer freely through mid-air

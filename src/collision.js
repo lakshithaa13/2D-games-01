@@ -169,11 +169,15 @@ class CollisionSystem {
     }
 
     static resolveScreenBounds(entity, bounds) {
+        const width = bounds && typeof bounds.width === "number" ? bounds.width : 960;
+        const height = bounds && typeof bounds.height === "number" ? bounds.height : 540;
+        const maxX = Math.max(0, width - entity.w);
+
         if (entity.x < 0) {
             entity.x = 0;
             if (entity.vx < 0) entity.vx = 0;
-        } else if (entity.x + entity.w > bounds.width) {
-            entity.x = bounds.width - entity.w;
+        } else if (entity.x > maxX) {
+            entity.x = maxX;
             if (entity.vx > 0) entity.vx = 0;
         }
 
@@ -182,7 +186,7 @@ class CollisionSystem {
             if (entity.vy < 0) entity.vy = 0;
         }
 
-        return entity.y > bounds.height + 36;
+        return entity.y > height + 36;
     }
 
     static clampToBounds(entity, width, height) {
