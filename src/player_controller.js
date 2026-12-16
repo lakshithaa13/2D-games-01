@@ -109,6 +109,7 @@ class PlayerController {
 
     update(dt, input, solids, bounds, audio, particles, windForce = 0) {
         const p = this.player;
+        dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 1 / 30) : 0;
         const cfg = this.config;
         this.windForce = windForce;
 
