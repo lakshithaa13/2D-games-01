@@ -231,6 +231,9 @@ class PlayerController {
                     p.vx = Math.sign(p.vx) * driftCap;
                 }
             }
+            // Apply a final horizontal speed safety limit
+            const maxAllowedSpeed = cfg.maxSpeed + 80;
+            p.vx = Math.max(-maxAllowedSpeed, Math.min(maxAllowedSpeed, p.vx));
         }
     }
 
