@@ -272,6 +272,10 @@ class PlayerController {
         // Apply tuned gravity (apex hang-time + strong-gust lift keep every jump crisp and achievable)
         const jumpHeld = input.isAnyDown(["Space", "KeyW", "ArrowUp"]);
         let gravityScale = 1;
+        // Smooth gravity transition near jump apex
+        if (Math.abs(p.vy) < 45 && !p.onGround) {
+            gravityScale = Math.min(gravityScale, 0.92);
+        }
         if (!p.onGround && Math.abs(p.vy) < 75 && jumpHeld) {
             gravityScale = 0.88;
         } else if (p.vy > 0) {
