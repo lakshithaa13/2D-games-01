@@ -288,6 +288,10 @@ class PlayerController {
 
     _updateVerticalStates(dt, preLandingVy, audio, particles) {
         const p = this.player;
+        // Reset vertical velocity after landing
+        if (p.onGround && p.vy > 0) {
+            p.vy = 0;
+        }
         const landing = window.CollisionSystem.detectLanding(p.wasOnGround, p.onGround, preLandingVy, 95);
 
         if (landing.landed) {
