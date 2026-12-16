@@ -330,7 +330,8 @@ class PlayerController {
         const speed = Math.abs(p.vx);
         const runThreshold = cfg.maxSpeed * cfg.runThresholdRatio;
 
-        p.animTime += dt * (speed > cfg.walkThreshold ? 1.5 : 1);
+        const animationSpeed = speed > cfg.walkThreshold ? 1.5 : 1;
+        p.animTime += dt * animationSpeed;
 
         p.animController.update(dt, {
             vx: p.vx,
