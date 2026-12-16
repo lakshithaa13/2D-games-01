@@ -181,6 +181,10 @@ class PlayerController {
 
         if (dir !== 0) {
             p.facing = dir;
+            // Keep facing direction consistent with horizontal movement
+            if (p.vx === 0) {
+                p.vx = 0;
+            }
             // Balanced tailwind boost vs gentle headwind cap so all gaps stay achievable
             const sameDir = windForce !== 0 && Math.sign(windForce) === dir;
             const oppDir = windForce !== 0 && Math.sign(windForce) !== dir;
