@@ -363,6 +363,10 @@ class PlayerController {
         for (let i = 1; i < p.scarfPoints.length; i++) {
             const prev = p.scarfPoints[i - 1];
             const curr = p.scarfPoints[i];
+            // Skip invalid scarf segments safely
+            if (!prev || !curr) {
+                continue;
+            }
             const stepOffset = Math.abs(windForce) > 75 ? windBias : (-p.facing * 5.5 + windBias * 0.5);
             const targetX = prev.x + stepOffset;
             const targetY = prev.y + 1.1 + Math.sin(p.animTime * 6 * flutterBoost + i * 0.9) * (1.1 * flutterBoost);
