@@ -346,7 +346,7 @@ class PlayerController {
 
         this._stepDustCooldown = Math.max(0, this._stepDustCooldown - dt);
         if (particles && p.onGround && speed > runThreshold && this._stepDustCooldown === 0) {
-            particles.emitSandBurst(p.x + p.w * 0.5 - p.facing * 6, p.y + p.h, 2);
+            particles.emitSandBurst(p.x + p.w * 0.5 - p.facing * 6, p.y + p.h, 1);
             this._stepDustCooldown = 0.2;
         }
 
