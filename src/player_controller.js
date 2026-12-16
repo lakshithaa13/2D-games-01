@@ -353,6 +353,9 @@ class PlayerController {
         // Smooth scarf trail anchored to shoulders & billowing in desert wind
         const anchorX = p.x + p.w * 0.5 - p.facing * 4;
         const anchorY = p.y + 15;
+        if (!Array.isArray(p.scarfPoints) || p.scarfPoints.length < 2 || !p.scarfPoints[0]) {
+            return;
+        }
         const windBias = Math.max(-8, Math.min(8, (windForce / 240) * 6.5));
         const flutterBoost = 1 + Math.min(1.6, Math.abs(windForce) / 140);
         p.scarfPoints[0].x = anchorX;
